@@ -7,6 +7,7 @@ import {
   rmSync,
 } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { transformSync } from "esbuild";
 import sharp from "sharp";
 import { parse } from "yaml";
 import MarkdownIt from "markdown-it";
@@ -27,6 +28,19 @@ const esc = md.utils.escapeHtml;
 md.renderer.rules.table_open = () => '<div class="table-wrapper"><table>';
 md.renderer.rules.table_close = () => "</table></div>";
 const read = (file) => readFileSync(file, "utf8");
+// Inline the small, static assets once per page to avoid blocking network trips.
+function minify(file, loader) {
+  return transformSync(read("public/" + file), {
+    loader,
+    minify: true,
+    target: "es2020",
+  }).code;
+}
+const styles = minify("style.css", "css");
+const articleStyles = minify("article.css", "css");
+const themeScript = minify("theme.js", "js");
+const articleScript = minify("article.js", "js");
+
 function write(file, data) {
   const path = join("dist", file);
   mkdirSync(dirname(path), { recursive: true });
@@ -85,35 +99,47 @@ md.renderer.rules.heading_open = (tokens, i, options, env, self) => {
 
 const sizes =
   "(max-width: 420px) calc(100vw - 32px), (max-width: 720px) calc(100vw - 44px), min(45rem, calc(100vw - 64px))";
-async function prepareImage(dir, path, file) {
+async function prepareImage(dir, path, file, isCover) {
   const input = join(dir, file);
   const meta = await sharp(input).metadata();
   const { width, height } = meta.autoOrient;
   const src = path + "/" + encodeURIComponent(file);
   const variants = [];
+  const avif = [];
   const folder = join("dist/blog", basename(dir));
   mkdirSync(folder, { recursive: true });
   cpSync(input, join(folder, file));
   // Keep animated originals intact. Never enlarge smaller images.
   if (!(meta.pages > 1)) {
-    for (const w of [480, 720, 960, 1600]) {
-      if (w >= width) break;
+    const widths = [480, 720, 960, 1200, 1600].filter((w) => w < width);
+    if (widths.length && width <= 1600) widths.push(width);
+    for (const w of widths) {
       mkdirSync(join(folder, "sizes"), { recursive: true });
-      const name = `${file}.${w}.webp`;
-      await sharp(input)
-        .autoOrient()
-        .resize(w)
-        .webp({ quality: 82 })
-        .toFile(join(folder, "sizes", name));
-      variants.push(`${path}/sizes/${encodeURIComponent(name)} ${w}w`);
+      const resized = sharp(input).autoOrient().resize(w);
+      const name = `${file}.${w}`;
+      const url = `${path}/sizes/${encodeURIComponent(name)}`;
+      if (w === width) {
+        variants.push(`${src} ${w}w`);
+      } else {
+        await resized
+          .clone()
+          .webp({ quality: 82 })
+          .toFile(join(folder, "sizes", name + ".webp"));
+        variants.push(`${url}.webp ${w}w`);
+      }
+      if (isCover) {
+        await resized
+          .avif({ quality: 55, effort: 4 })
+          .toFile(join(folder, "sizes", name + ".avif"));
+        avif.push(`${url}.avif ${w}w`);
+      }
     }
   }
   const attrs = { src, width: String(width), height: String(height) };
   if (variants.length) {
-    if (width <= 1600) variants.push(`${src} ${width}w`);
     Object.assign(attrs, { srcset: variants.join(", "), sizes });
   }
-  return attrs;
+  return { attrs, avif: avif.join(", ") };
 }
 async function loadPost(slug) {
   if (!validName(slug)) throw Error(`Invalid slug: ${slug}`);
@@ -150,15 +176,16 @@ async function loadPost(slug) {
     .filter((f) => f.isFile() && imageFile.test(f.name))
     .map((f) => f.name);
   const prepared = new Map();
-  async function localImage(name) {
+  async function localImage(name, isCover = false) {
     const file = decodeURIComponent(name.replace(/^\.\//, ""));
     if (!images.includes(file)) throw Error(`Missing image: ${dir}/${file}`);
     if (!prepared.has(file))
-      prepared.set(file, await prepareImage(dir, path, file));
+      prepared.set(file, await prepareImage(dir, path, file, isCover));
     return prepared.get(file);
   }
   const coverName =
     cover ?? images.find((file) => /^cover\.[a-z]+$/i.test(file));
+  const preparedCover = coverName ? await localImage(coverName, true) : null;
   const tokens = md.parse(match[2], {});
   let excerpt = "";
   for (const [i, block] of tokens.entries()) {
@@ -170,7 +197,7 @@ async function loadPost(slug) {
       excerpt = Array.from(plainText(block)).slice(0, 120).join("");
     for (const token of block.children ?? []) {
       if (token.type !== "image") continue;
-      const attrs = await localImage(token.attrGet("src"));
+      const { attrs } = await localImage(token.attrGet("src"));
       for (const [key, value] of Object.entries(attrs))
         token.attrSet(key, value);
       token.attrSet("loading", "lazy");
@@ -188,7 +215,7 @@ async function loadPost(slug) {
     updated,
     description: description ?? excerpt,
     tags: [...new Set(tags)],
-    cover: coverName ? await localImage(coverName) : null,
+    cover: preparedCover,
     coverAlt,
     body,
     source,
@@ -208,7 +235,7 @@ posts.sort(
 const urls = [];
 function page(path, name, content, desc = description, post) {
   const canonical = origin + path;
-  const image = origin + (post?.cover?.src || "/og.jpg");
+  const image = origin + (post?.cover?.attrs.src || "/og.jpg");
   const active = 'aria-current="page" class="active"';
   const missing = path === "/404";
   let extra = missing ? '<meta name="robots" content="noindex">' : "";
@@ -229,7 +256,7 @@ function page(path, name, content, desc = description, post) {
       },
     };
     extra = `<link rel="alternate" type="text/markdown" href="${path}.md">
- <link rel="stylesheet" href="/article.css">
+ ${post.cover?.avif ? `<link rel="preload" as="image" type="image/avif" imagesrcset="${esc(post.cover.avif)}" imagesizes="${sizes}" fetchpriority="high">` : ""}
  <script type="application/ld+json">${JSON.stringify(data).replaceAll("<", "\\u003c")}</script>`;
   }
   const html = template("base", {
@@ -239,6 +266,8 @@ function page(path, name, content, desc = description, post) {
     image,
     type: post ? "article" : "website",
     extra,
+    styles: post ? styles + articleStyles : styles,
+    scripts: post ? themeScript + articleScript : themeScript,
     content,
     navhome: path === "/" ? active : "",
     navblog: path.startsWith("/blog") ? active : "",
@@ -323,6 +352,9 @@ for (const [i, p] of posts.entries()) {
   write("blog/" + p.slug + ".md", p.source);
   const words =
     p.body.replace(/<[^>]*>/g, " ").match(/\p{Script=Han}|[a-z0-9]+/giu) ?? [];
+  const source = p.cover?.avif
+    ? `<source type="image/avif" srcset="${esc(p.cover.avif)}" sizes="${sizes}">`
+    : "";
   const content = template("post", {
     body: p.body,
     title: esc(p.title),
@@ -337,9 +369,13 @@ for (const [i, p] of posts.entries()) {
     }),
     minutes: Math.ceil(words.length / 350) || 1,
     cover: p.cover
-      ? `<div class="post-cover"><img ${Object.entries(p.cover)
+      ? `<div class="post-cover"><picture>${source}<img ${Object.entries(
+          p.cover.attrs,
+        )
           .map(([key, value]) => `${key}="${esc(value)}"`)
-          .join(" ")} alt="${esc(p.coverAlt)}" fetchpriority="high"></div>`
+          .join(
+            " ",
+          )} alt="${esc(p.coverAlt)}" fetchpriority="high"></picture></div>`
       : '<hr class="rule">',
     tags: p.tags.length
       ? `<div class="post-tags">${p.tags.map((t) => `<a class="tag-link" href="${tagPath(t)}">${t}</a>`).join('<span class="sep">·</span>')}</div>`

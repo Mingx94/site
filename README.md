@@ -34,7 +34,7 @@ coverAlt: 封面說明
 - 必填欄位為 title 和 date。日期格式為 YYYY-MM-DD。更新日期使用 updated。
 - 省略 `description` 時，建置會取第一段文字的前 120 個字元。標題和說明含冒號與空格時請加引號。
 - 將封面放在文章目錄，命名為 `cover.webp` 或 `cover.jpg`，也可以使用 `cover: photo.png` 指定其他檔案。使用 `coverAlt` 說明封面。內文使用 `![說明](./photo.webp)`。
-- 建置會保留引用的原圖，並依原圖寬度產生 480、720、960、1600 px 的 WebP 縮圖。小圖不放大，動畫保留原檔。請先確認圖片適合公開。
+- 建置會保留引用的原圖，並依原圖寬度產生 480、720、960、1200、1600 px 的 WebP 縮圖。寬度超過 480 px 的靜態封面也會產生 AVIF 版本，由瀏覽器依支援程度與螢幕尺寸選擇。小圖不放大，動畫保留原檔。請先確認圖片適合公開。
 - 段落標題自動產生錨點。同名標題依序加上 `-2`、`-3`。
 - 移除 `draft` 或設為 `false`，建置時就會納入這篇文章。日期只用來排序。公開 GitHub repo 的草稿仍然公開。
 - 建置產生首頁、文章、標籤、關於、404、RSS、sitemap、robots.txt、llms.txt，以及 /blog/hello-world.md 原始檔。Markdown 不執行 HTML。程式碼以純文字顯示。
@@ -42,7 +42,7 @@ coverAlt: 封面說明
 ## 建置與檢查
 
 - `npm test` 在暫存目錄測試文章建置流程。
-- `npm run build` 產生靜態網站，輸出至 `dist/`。
+- `npm run build` 產生靜態網站，輸出至 `dist/`。建置時用 esbuild 壓縮並內嵌 CSS 和 JavaScript，只有文章頁會加入文章專用的樣式與互動。
 - `npm run check` 建置網站並執行 `cf deploy --dry-run`，不會上傳檔案。
 
 ## Cloudflare

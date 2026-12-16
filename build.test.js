@@ -46,6 +46,8 @@ test("build from local posts only", async (t) => {
   })
     .webp()
     .toFile(cwd + "/posts/latest/image.webp");
+  post("photo", { cover: "cover.webp" }, "![again](./cover.webp)");
+  cpSync(cwd + "/posts/latest/image.webp", cwd + "/posts/photo/cover.webp");
   post("yaml", {});
   writeFileSync(
     cwd + "/posts/yaml/index.md",
@@ -84,6 +86,29 @@ test("build from local posts only", async (t) => {
     const meta = await sharp(cwd + "/dist/" + file).metadata();
     assert.equal(meta.width, width);
   }
+  const home = output("index.html");
+  const photo = output("blog/photo.html");
+  for (const html of [home, photo]) {
+    assert.doesNotMatch(html, /rel="stylesheet"|<script[^>]+src=/);
+    assert.match(html, /<style>[^<]+<\/style>/);
+    assert.match(html, /theme-ready/);
+  }
+  assert.doesNotMatch(home, /data-share-copy/);
+  assert.match(photo, /<source type="image\/avif"/);
+  const preload = photo.match(/imagesrcset="([^"]+)"/)[1];
+  assert.ok(photo.includes(`<source type="image/avif" srcset="${preload}"`));
+  for (const variant of preload.split(", ")) {
+    const [url, width] = variant.split(" ");
+    const meta = await sharp(cwd + "/dist" + url).metadata();
+    assert.equal(meta.width + "w", width);
+    assert.ok(meta.width <= 1000);
+    assert.equal(meta.format, "heif");
+  }
+  assert.match(
+    photo,
+    /<img src="\/blog\/photo\/cover.webp"[^>]*srcset="[^"]+webp 480w/,
+  );
+  assert.doesNotMatch(latest, /imagesrcset=/);
   const yaml = output("blog/yaml.html");
   assert.match(yaml, /content="第一段 字 &amp; 符號。"/);
   assert.match(yaml, /cover.png" width="240" height="160"/);
