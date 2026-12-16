@@ -47,7 +47,7 @@ coverAlt: 封面說明
 
 ## Cloudflare
 
-在 Cloudflare 的 `blog-static` 專案連接 GitHub 儲存庫，選擇正式分支，並設定自動部署。
+在 Cloudflare 的 `site` 專案連接 GitHub 儲存庫，選擇正式分支，並設定自動部署。
 
 | 設定 | 值 |
 | --- | --- |
