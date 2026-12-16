@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -11,7 +12,7 @@ import {
 } from "node:fs";
 import { spawnSync } from "node:child_process";
 
-test("build from local posts only", (t) => {
+test("build from local posts only", async (t) => {
   const cwd = mkdtempSync("./.test-");
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   for (const file of ["build.js", "templates", "public"])
@@ -40,7 +41,33 @@ test("build from local posts only", (t) => {
     "![example](./image.webp)",
   );
   assert.match(build().stderr, /Missing image/);
-  writeFileSync(cwd + "/posts/latest/image.webp", "test");
+  await sharp({
+    create: { width: 1000, height: 600, channels: 3, background: "red" },
+  })
+    .webp()
+    .toFile(cwd + "/posts/latest/image.webp");
+  post("yaml", {});
+  writeFileSync(
+    cwd + "/posts/yaml/index.md",
+    [
+      "---",
+      "title: 範例",
+      "date: 2025-04-30",
+      "---",
+      "第一段 **字** & 符號。",
+      "",
+      "## Main",
+      "",
+      "## 連結",
+      "",
+      "## 連結",
+    ].join("\n"),
+  );
+  await sharp({
+    create: { width: 240, height: 160, channels: 3, background: "blue" },
+  })
+    .png()
+    .toFile(cwd + "/posts/yaml/cover.png");
   const result = build();
   assert.equal(result.status, 0, result.stderr);
   assert.match(
@@ -48,6 +75,22 @@ test("build from local posts only", (t) => {
     /post-cardlink" href="\/blog\/latest">A &amp; B &lt;test&gt;/,
   );
   assert.match(output("blog/latest.html"), /src="\/blog\/latest\/image.webp"/);
+  const latest = output("blog/latest.html");
+  assert.match(latest, /width="1000" height="600"/);
+  assert.match(latest, /loading="lazy"/);
+  for (const width of [480, 720, 960]) {
+    const file = "blog/latest/sizes/image.webp." + width + ".webp";
+    assert.ok(latest.includes(file + " " + width + "w"));
+    const meta = await sharp(cwd + "/dist/" + file).metadata();
+    assert.equal(meta.width, width);
+  }
+  const yaml = output("blog/yaml.html");
+  assert.match(yaml, /content="第一段 字 &amp; 符號。"/);
+  assert.match(yaml, /cover.png" width="240" height="160"/);
+  assert.doesNotMatch(yaml, /srcset=/);
+  assert.match(yaml, /id="main-2"/);
+  assert.match(yaml, /id="連結-2"/);
+  assert.ok(yaml.includes('href="#' + encodeURIComponent("連結-2") + '"'));
   assert.match(output("blog/latest.html"), /href="\/blog\/first"/);
   assert.match(output("tags/日常.html"), /\/blog\/latest/);
   assert.doesNotMatch(output("rss.xml"), /hidden/);

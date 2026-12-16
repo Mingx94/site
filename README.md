@@ -11,21 +11,19 @@ npm ci
 npm run dev
 ```
 
-開啟 Wrangler 顯示的本機網址。修改文章或模板後，在另一個終端機執行 `npm run build`，然後重新整理網頁。建置不讀取 EmDash、D1 或 R2，也不需要 .env。
+開啟 Wrangler 顯示的本機網址。修改文章或模板後，在另一個終端機執行 `npm run build`，然後重新整理網頁。新增文章或圖片時，重新啟動 `npm run dev` 以更新 Wrangler 的檔案清單。建置不讀取 EmDash、D1 或 R2，也不需要 .env。
 
 ## 寫文章
 
-新增 `posts/hello-world/index.md`。目錄名稱決定網址 `/blog/hello-world`。文章目錄名稱和標籤支援中英文、數字、底線和連字號。開頭兩行分隔符號之間使用 JSON。
+新增 `posts/hello-world/index.md`。目錄名稱決定網址 `/blog/hello-world`。文章目錄名稱和標籤支援中英文、數字、底線和連字號。兩行 `---` 之間使用 YAML，也接受原有 JSON 格式。
 
 ```md
 ---
-{
-  "title": "第一篇文章",
-  "date": "2026-12-16",
-  "description": "開始寫作",
-  "tags": ["日常", "web"],
-  "draft": true
-}
+title: 第一篇文章
+date: 2026-12-16
+tags: [日常, web]
+draft: true
+coverAlt: 封面說明
 ---
 
 ## 開始
@@ -34,7 +32,10 @@ npm run dev
 ```
 
 - 必填欄位為 title 和 date。日期格式為 YYYY-MM-DD。更新日期使用 updated。
-- 將圖片放在同一個目錄，例如 `cover.webp`，再設定 `"cover": "cover.webp"` 和 `"coverAlt": "封面說明"`。內文使用 `![說明](./cover.webp)`。建置直接複製該目錄的圖片，請先壓縮。
+- 省略 `description` 時，建置會取第一段文字的前 120 個字元。標題和說明含冒號與空格時請加引號。
+- 將封面放在文章目錄，命名為 `cover.webp` 或 `cover.jpg`，也可以使用 `cover: photo.png` 指定其他檔案。使用 `coverAlt` 說明封面。內文使用 `![說明](./photo.webp)`。
+- 建置會保留引用的原圖，並依原圖寬度產生 480、720、960、1600 px 的 WebP 縮圖。小圖不放大，動畫保留原檔。請先確認圖片適合公開。
+- 段落標題自動產生錨點。同名標題依序加上 `-2`、`-3`。
 - 刪除 draft 或設成 false 即會發布。日期只用來排序。公開 GitHub repo 的草稿仍然公開。
 - 建置產生首頁、文章、標籤、關於、404、RSS、sitemap、robots.txt、llms.txt，以及 /blog/hello-world.md 原始檔。Markdown 不執行 HTML。程式碼以純文字顯示。
 
