@@ -1,6 +1,6 @@
-# Vartifact
+# Midtone
 
-[vartifact.cc](https://vartifact.cc) 是 Michael Tsai 的個人部落格。Node.js 讀取 Git 內的 Markdown 和 HTML 模板，用 markdown-it 產生靜態網頁。Cloudflare Workers Static Assets 提供 `dist/` 中的檔案。
+Midtone（[vartifact.cc](https://vartifact.cc)）是 Michael Tsai 的個人部落格。Node.js 讀取 Git 內的 Markdown 和 HTML 模板，用 markdown-it 產生靜態網頁。Cloudflare Workers Static Assets 提供 `dist/` 中的檔案。
 
 ## 本機預覽
 
