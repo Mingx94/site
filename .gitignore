@@ -1,43 +1,14 @@
-# build output
 dist/
-build/
-.cloudflare/
-
-# generated
-.astro/
-.content-collections/
-.emdash/migrations.json
-.svelte-kit/
-.wrangler/
-
-# dependencies
 node_modules/
-
-# logs
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-
-
-# environment variables
+.wrangler/
+.cloudflare/
 .env
-.env.production
+.env.*
+!.env.example
 .dev.vars
 .dev.vars.*
-
-# macOS-specific files
+*.log
 .DS_Store
-
-# jetbrains setting folder
-.idea/
-
-# dogfood / QA output (screenshots, videos, reports)
 dogfood-output/
-
-# playwright-cli session artefacts (snapshots, console/network logs)
 .playwright-cli/
 .impeccable/questions/
-
-# Old build-time OG output. Article pages now use the EmDash featured image.
-public/og/*.png
