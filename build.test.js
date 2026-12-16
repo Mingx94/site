@@ -46,7 +46,11 @@ test("build from local posts only", async (t) => {
   })
     .webp()
     .toFile(cwd + "/posts/latest/image.webp");
-  post("photo", { cover: "cover.webp" }, "![again](./cover.webp)");
+  post(
+    "photo",
+    { date: "2026-01-15", updated: "2026-01-16", cover: "cover.webp" },
+    "![again](./cover.webp)",
+  );
   cpSync(cwd + "/posts/latest/image.webp", cwd + "/posts/photo/cover.webp");
   post("yaml", {});
   writeFileSync(
@@ -57,6 +61,16 @@ test("build from local posts only", async (t) => {
       "date: 2025-04-30",
       "---",
       "第一段 **字** & 符號。",
+      "",
+      "```ts title",
+      "const enabled = true;",
+      "```",
+      "",
+      "```unknown-lang",
+      "<script>alert(1)</script>",
+      "```",
+      "",
+      "    indented & plain",
       "",
       "## Main",
       "",
@@ -93,7 +107,8 @@ test("build from local posts only", async (t) => {
     assert.match(html, /<style>[^<]+<\/style>/);
     assert.match(html, /theme-ready/);
   }
-  assert.doesNotMatch(home, /data-share-copy/);
+  assert.doesNotMatch(home, /<picture>|data-share-copy/);
+  assert.match(photo, /更新於 2026-01-16/);
   assert.match(photo, /<source type="image\/avif"/);
   const preload = photo.match(/imagesrcset="([^"]+)"/)[1];
   assert.ok(photo.includes(`<source type="image/avif" srcset="${preload}"`));
@@ -113,14 +128,23 @@ test("build from local posts only", async (t) => {
   assert.match(yaml, /content="第一段 字 &amp; 符號。"/);
   assert.match(yaml, /cover.png" width="240" height="160"/);
   assert.doesNotMatch(yaml, /srcset=/);
+  assert.match(yaml, />TypeScript<\/div>/);
+  assert.match(yaml, /<span style="--shiki-light:#[a-f0-9]+;--shiki-dark:#[a-f0-9]+">const</i);
+  assert.ok(yaml.includes("&lt;script&gt;alert(1)&lt;/script&gt;"));
+  assert.ok(yaml.includes("<pre><code>indented &amp; plain"));
+  assert.doesNotMatch(home, /--shiki-light/);
   assert.match(yaml, /id="main-2"/);
   assert.match(yaml, /id="連結-2"/);
   assert.ok(yaml.includes('href="#' + encodeURIComponent("連結-2") + '"'));
-  assert.match(output("blog/latest.html"), /href="\/blog\/first"/);
+  assert.match(output("blog/latest.html"), /href="\/blog\/photo"/);
   assert.match(output("tags/日常.html"), /\/blog\/latest/);
   assert.doesNotMatch(output("rss.xml"), /hidden/);
   assert.equal(existsSync(cwd + "/dist/blog/hidden.md"), false);
   post("latest", { draft: true });
   assert.equal(build().status, 0);
   assert.equal(existsSync(cwd + "/dist/blog/latest.html"), false);
+  const featured = output("index.html");
+  assert.doesNotMatch(featured, /<picture>/);
+  assert.match(featured, /post-cardlink" href="\/blog\/photo"/);
+  assert.match(featured, /class="timeline"><a class="post" href="\/blog\/first"/);
 });

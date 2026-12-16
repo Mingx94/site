@@ -9,14 +9,14 @@
     <link rel="canonical" href="{{canonical}}" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/svg+xml" href="/favicon-dark.svg" media="(prefers-color-scheme: dark)" />
-    <link rel="alternate" type="application/rss+xml" title="Vartifact RSS" href="/rss.xml" />
+    <link rel="alternate" type="application/rss+xml" title="{{siteName}} RSS" href="/rss.xml" />
     <link rel="sitemap" href="/sitemap.xml" />
     <meta property="og:type" content="{{type}}" />
     <meta property="og:title" content="{{title}}" />
     <meta property="og:url" content="{{canonical}}" />
     <meta property="og:image" content="{{image}}" />
     <meta property="og:description" content="{{description}}" />
-    <meta property="og:site_name" content="Vartifact" />
+    <meta property="og:site_name" content="{{siteName}}" />
     <meta property="article:author" content="Michael Tsai" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:creator" content="Michael Tsai" />
@@ -24,7 +24,7 @@
     <meta name="twitter:description" content="{{description}}" />
     <meta name="twitter:image" content="{{image}}" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#f6f1e5" />
+    <meta name="theme-color" content="#ffffff" />
     <script>
       try {
         const theme = localStorage.getItem("theme");
@@ -40,16 +40,15 @@
 <div class="wrap">
 
 <header class="site-header" id="main-header">
-	<a href="/" class="wordmark">Vartifact</a>
+	<a href="/" class="wordmark">{{siteName}}</a>
 	<div class="header-right">
 		<nav class="nav" aria-label="主要導覽">
-			<a href="/" {{navhome}}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.5 8 2l5.5 4.5V13a1 1 0 0 1-1 1h-2.5v-4h-4v4H3.5a1 1 0 0 1-1-1Z"/></svg><span>首頁</span></a>
-<a href="/blog" {{navblog}}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2.5h7l3 3V13a.5.5 0 0 1-.5.5h-9.5a.5.5 0 0 1-.5-.5V3a.5.5 0 0 1 .5-.5Z"/><path d="M10 2.5V5.5h3"/><path d="M5.5 8.5h5"/><path d="M5.5 11h3.5"/></svg><span>文章</span></a>
-<a href="/about" {{navabout}}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="6" r="2.5"/><path d="M3 13c.6-2.4 2.6-3.5 5-3.5s4.4 1.1 5 3.5"/></svg><span>關於</span></a>
+			<a href="/" {{navhome}}><span>首頁</span></a>
+<a href="/blog" {{navblog}}><span>文章</span></a>
+<a href="/about" {{navabout}}><span>關於</span></a>
 </nav>
 		<button class="theme-toggle" id="theme-toggle" data-theme-toggle type="button" aria-label="切換主題">
 	<span class="icon" aria-hidden="true"></span>
-	<span class="label"></span>
 </button>
 
 
@@ -61,10 +60,6 @@
 <footer class="site-footer">
 	<div class="left">
 		<span>© 2025–2026 Michael Tsai</span>
-
-			<span class="theme-credit">
-				🚀 Design by <a href="https://github.com/anjay-goel/astro-sienna" rel="noopener">Astro Sienna</a>
-			</span>
 	</div>
 	<div class="right">
 		<a href="/tags">標籤</a>

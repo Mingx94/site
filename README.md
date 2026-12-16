@@ -37,7 +37,7 @@ coverAlt: 封面說明
 - 建置會保留引用的原圖，並依原圖寬度產生 480、720、960、1200、1600 px 的 WebP 縮圖。寬度超過 480 px 的靜態封面也會產生 AVIF 版本，由瀏覽器依支援程度與螢幕尺寸選擇。小圖不放大，動畫保留原檔。請先確認圖片適合公開。
 - 段落標題自動產生錨點。同名標題依序加上 `-2`、`-3`。
 - 移除 `draft` 或設為 `false`，建置時就會納入這篇文章。日期只用來排序。公開 GitHub repo 的草稿仍然公開。
-- 建置產生首頁、文章、標籤、關於、404、RSS、sitemap、robots.txt、llms.txt，以及 /blog/hello-world.md 原始檔。Markdown 不執行 HTML。程式碼以純文字顯示。
+- 建置產生首頁、文章、標籤、關於、404、RSS、sitemap、robots.txt、llms.txt，以及 /blog/hello-world.md 原始檔。Markdown 不執行 HTML。程式碼區塊由 Shiki 在建置時上色。請在開頭的三個反引號後標示語言（例如 ts、bash、json 或 astro），未標示或不支援的語言會顯示為純文字。
 
 ## 建置與檢查
 

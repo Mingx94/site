@@ -10,10 +10,12 @@ import { basename, dirname, join } from "node:path";
 import { transformSync } from "esbuild";
 import sharp from "sharp";
 import { parse } from "yaml";
+import { bundledLanguagesInfo, createHighlighter } from "shiki";
 import MarkdownIt from "markdown-it";
 
 const origin = "https://vartifact.cc";
-const title = "Vartifact | 部落格";
+const siteName = "Offscreen";
+const title = `${siteName} | 部落格`;
 const description = "分享技術及生活";
 const socials = Object.entries({
   GitHub: "https://github.com/Mingx94",
@@ -27,6 +29,52 @@ const md = new MarkdownIt({ html: false });
 const esc = md.utils.escapeHtml;
 md.renderer.rules.table_open = () => '<div class="table-wrapper"><table>';
 md.renderer.rules.table_close = () => "</table></div>";
+// Load grammars only for languages used in published Markdown.
+const themes = { light: "github-light", dark: "github-dark" };
+const highlighter = await createHighlighter({
+  themes: Object.values(themes),
+  langs: [],
+});
+const languages = new Map();
+for (const language of bundledLanguagesInfo) {
+  for (const key of [language.id, ...(language.aliases ?? [])])
+    languages.set(key, language);
+}
+const badges = new Map([
+  ["typescript", "TS"], ["javascript", "JS"], ["shellscript", "$"],
+  ["json", "{}"], ["astro", "A"],
+]);
+const colorReplacements = {
+  "github-light": {
+    "#d73a49": "#813bb4", "#6f42c1": "#225cca", "#032f62": "#04705d",
+  },
+  "github-dark": {
+    "#f97583": "#cca2ff", "#b392f0": "#8ebfff", "#9ecbff": "#69e2be",
+  },
+};
+
+const languageKey = (info) => info.trim().split(/\s+/, 1)[0].toLowerCase();
+function renderCode(tokens, i) {
+  const { content, info } = tokens[i];
+  const key = languageKey(info);
+  const language = languages.get(key);
+  const label = key === "bash" ? "Bash" : language?.name ?? "純文字";
+  const badge = badges.get(language?.id) ?? "</>";
+  const pre = language
+    ? highlighter.codeToHtml(content, {
+        lang: language.id,
+        themes,
+        defaultColor: false,
+        colorReplacements,
+      })
+    : `<pre><code>${esc(content)}</code></pre>`;
+  return `<div class="code-block">
+<div class="code-toolbar"><span class="code-badge" aria-hidden="true">${esc(badge)}</span>${esc(label)}</div>
+${pre}</div>\n`;
+}
+md.renderer.rules.fence = renderCode;
+md.renderer.rules.code_block = renderCode;
+
 const read = (file) => readFileSync(file, "utf8");
 // Inline the small, static assets once per page to avoid blocking network trips.
 function minify(file, loader) {
@@ -187,6 +235,14 @@ async function loadPost(slug) {
     cover ?? images.find((file) => /^cover\.[a-z]+$/i.test(file));
   const preparedCover = coverName ? await localImage(coverName, true) : null;
   const tokens = md.parse(match[2], {});
+  const grammars = new Set();
+  for (const token of tokens) {
+    if (token.type !== "fence") continue;
+    const key = languageKey(token.info);
+    const language = languages.get(key);
+    if (language) grammars.add(language.id);
+  }
+  if (grammars.size) await highlighter.loadLanguage(...grammars);
   let excerpt = "";
   for (const [i, block] of tokens.entries()) {
     if (
@@ -260,6 +316,7 @@ function page(path, name, content, desc = description, post) {
  <script type="application/ld+json">${JSON.stringify(data).replaceAll("<", "\\u003c")}</script>`;
   }
   const html = template("base", {
+    siteName: esc(siteName),
     title: esc(name),
     description: esc(desc),
     canonical,
@@ -280,51 +337,52 @@ function page(path, name, content, desc = description, post) {
     );
 }
 const tagPath = (t) => "/tags/" + encodeURIComponent(t);
-const stamp = (p) =>
-  new Date(p.date).toLocaleDateString("zh-TW", {
-    year: "numeric",
-    month: "long",
-    timeZone: "Asia/Taipei",
-  });
-function timeline(list, home = false) {
-  if (!list.length) return '<p class="empty-state">目前沒有公開文章。</p>';
-  const items = list.map((p, i) => {
-    const rail = `<div class="post-rail"><time class="post-date" datetime="${p.date}">${p.date.replaceAll("-", "/")}</time><span class="post-dot" aria-hidden="true"></span></div>`;
-    if (home && i === 0)
-      return `<div class="post featured">${rail}
- <div class="post-body"><div class="post-stamp">最新文章 · ${stamp(p)}</div>
+function coverPicture(p) {
+  const source = p.cover.avif
+    ? `<source type="image/avif" srcset="${esc(p.cover.avif)}" sizes="${sizes}">`
+    : "";
+  const attributes = Object.entries(p.cover.attrs)
+    .map(([key, value]) => `${key}="${esc(value)}"`)
+    .join(" ");
+  return `<picture>${source}<img ${attributes} alt="${esc(p.coverAlt)}" fetchpriority="high"></picture>`;
+}
+
+function featured(p) {
+  return `<article class="post featured">
+ <div class="post-body"><time class="post-stamp" datetime="${p.date}">${p.date.replaceAll("-", ".")}</time>
  <h3 class="post-title"><a class="post-cardlink" href="${p.path}">${esc(p.title)}</a></h3>
  <p class="post-excerpt">${esc(p.description)}</p>
- <div class="post-meta">${p.tags.map((t) => `<a class="tag" href="${tagPath(t)}">${t}</a>`).join('<span class="dot">·</span>')}</div></div></div>`;
+ <div class="post-meta">${p.tags.map((t) => `<a class="tag" href="${tagPath(t)}">${t}</a>`).join("")}</div></div></article>`;
+}
+
+function timeline(list, home = false) {
+  if (!list.length) return '<p class="empty-state">目前沒有公開文章。</p>';
+  const lead = home ? featured(list[0]) : "";
+  const items = list.slice(home ? 1 : 0).map((p) => {
+    const rail = `<div class="post-rail"><time class="post-date" datetime="${p.date}">${p.date.replaceAll("-", "/")}</time><span class="post-dot" aria-hidden="true"></span></div>`;
     const h = home ? "h3" : "h2";
     return `<a class="post" href="${p.path}">${rail}<div class="post-body"><${h} class="post-title">${esc(p.title)}</${h}><p class="post-preview">${esc(p.description)}</p></div></a>`;
   });
-  if (home)
-    items.push(
-      `<div class="archive-link"><a href="/blog">查看全部 ${posts.length} 篇文章 →</a></div>`,
-    );
-  return `<div class="timeline">${items.join("")}</div>`;
+  return items.length ? lead + `<div class="timeline">${items.join("")}</div>` : lead;
 }
 page(
   "/",
   title,
   template("home", {
-    socials: [...socials, '<a href="/rss.xml">RSS</a>'].join(
-      '<span class="sep">·</span>',
-    ),
+    socials: [...socials, '<a href="/rss.xml">RSS</a>'].join(""),
     timeline: timeline(posts.slice(0, 5), true),
   }),
 );
 page(
   "/about",
-  "關於 | Vartifact",
+  `關於 | ${siteName}`,
   template("about", { socials: socials.join("、") }),
-  "關於 Michael Tsai — 前端工程師，Vartifact 部落格的作者。",
+  `關於 Michael Tsai — 前端工程師，${siteName} 部落格的作者。`,
 );
-page("/404", "404 — 找不到頁面 | Vartifact", template("404", {}));
+page("/404", `404 — 找不到頁面 | ${siteName}`, template("404", {}));
 page(
   "/blog",
-  "文章 | Vartifact",
+  `文章 | ${siteName}`,
   `<section class="writing"><h1 class="section-label">文章 · ${posts.length} 篇</h1>${timeline(posts)}</section>`,
 );
 const tags = [...new Set(posts.flatMap((p) => p.tags))].sort();
@@ -332,14 +390,14 @@ const links = tags.map((t) => {
   const list = posts.filter((p) => p.tags.includes(t));
   page(
     tagPath(t),
-    `#${t} | Vartifact`,
+    `#${t} | ${siteName}`,
     `<section class="tag-archive"><nav class="crumbs"><a href="/tags">標籤</a> / #${t}</nav><h1 class="section-label">#${t} · ${list.length} 篇文章</h1>${timeline(list)}</section>`,
   );
   return `<li><a href="${tagPath(t)}"><span class="name">${t}</span><span class="count">${list.length}</span></a></li>`;
 });
 page(
   "/tags",
-  "標籤 | Vartifact",
+  `標籤 | ${siteName}`,
   `<section class="tags-index"><h1 class="section-label">標籤 · ${tags.length}</h1><ul class="tag-run">${links.join("")}</ul></section>`,
 );
 function neighbor(p, dir, label) {
@@ -352,14 +410,10 @@ for (const [i, p] of posts.entries()) {
   write("blog/" + p.slug + ".md", p.source);
   const words =
     p.body.replace(/<[^>]*>/g, " ").match(/\p{Script=Han}|[a-z0-9]+/giu) ?? [];
-  const source = p.cover?.avif
-    ? `<source type="image/avif" srcset="${esc(p.cover.avif)}" sizes="${sizes}">`
-    : "";
   const content = template("post", {
     body: p.body,
     title: esc(p.title),
     date: p.date,
-    stamp: stamp(p),
     url,
     encoded: encodeURIComponent(url),
     tweet: esc(encodeURIComponent(p.title)),
@@ -369,26 +423,20 @@ for (const [i, p] of posts.entries()) {
     }),
     minutes: Math.ceil(words.length / 350) || 1,
     cover: p.cover
-      ? `<div class="post-cover"><picture>${source}<img ${Object.entries(
-          p.cover.attrs,
-        )
-          .map(([key, value]) => `${key}="${esc(value)}"`)
-          .join(
-            " ",
-          )} alt="${esc(p.coverAlt)}" fetchpriority="high"></picture></div>`
+      ? `<div class="post-cover">${coverPicture(p)}</div>`
       : '<hr class="rule">',
     tags: p.tags.length
       ? `<div class="post-tags">${p.tags.map((t) => `<a class="tag-link" href="${tagPath(t)}">${t}</a>`).join('<span class="sep">·</span>')}</div>`
       : "",
-    updated: p.updated
-      ? `<div class="post-updated">更新於 ${p.updated}</div>`
+    updated: p.updated && p.updated !== p.date
+      ? ` · <time datetime="${p.updated}">更新於 ${p.updated}</time>`
       : "",
     pager:
       posts.length > 1
         ? `<nav class="post-pager">${neighbor(posts[i + 1], "prev", "上一篇")}${neighbor(posts[i - 1], "next", "下一篇")}</nav>`
         : "",
   });
-  page(p.path, p.title + " | Vartifact", content, p.description, p);
+  page(p.path, `${p.title} | ${siteName}`, content, p.description, p);
 }
 write(
   "sitemap.xml",

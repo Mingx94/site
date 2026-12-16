@@ -60,16 +60,26 @@ document.querySelectorAll("[data-share-copy]").forEach((button) => {
     }, 2000);
   });
 });
-for (const pre of document.querySelectorAll("#article-content pre")) {
+for (const block of document.querySelectorAll("#article-content .code-block")) {
+  const code = block.querySelector("pre code");
   const button = document.createElement("button");
   button.type = "button";
   button.className = "copy-code";
-  button.textContent = "複製程式碼";
+  button.innerHTML = `<svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
+    <rect x="5" y="5" width="9" height="9" rx="1.5"/>
+    <path d="M3 11H2V2h9v1"/>
+  </svg><span aria-live="polite">複製</span>`;
+  const label = button.querySelector("span");
+  let timer;
   button.addEventListener("click", async () => {
-    button.textContent = (await copyText(pre.textContent))
-      ? "已複製"
-      : "複製失敗";
-    setTimeout(() => (button.textContent = "複製程式碼"), 1800);
+    const copied = await copyText(code.textContent);
+    clearTimeout(timer);
+    button.dataset.copied = String(copied);
+    label.textContent = copied ? "✓ 已複製" : "複製失敗";
+    timer = setTimeout(() => {
+      delete button.dataset.copied;
+      label.textContent = "複製";
+    }, 1800);
   });
-  pre.before(button);
+  block.querySelector(".code-toolbar").append(button);
 }
