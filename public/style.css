@@ -1,4 +1,4 @@
-/* Offscreen — Archival Paper & Editorial Contact Sheet */
+/* Midtone — Archival Paper & Editorial Contact Sheet */
 :root {
   --tc:
     "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", "Noto Sans CJK TC",
@@ -198,17 +198,11 @@ body > header {
   color: var(--ink);
 }
 
-.wordmark:before {
-  content: "";
+.wordmark svg {
   width: 18px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: conic-gradient(
-    from 65deg,
-    var(--accent) 312deg,
-    transparent 312deg
-  );
-  mask: radial-gradient(circle, transparent 37%, black 40%);
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--accent);
 }
 
 body > header nav {
@@ -299,8 +293,9 @@ body > footer nav span {
     font-size: 1.25rem;
     gap: 8px;
   }
-  .wordmark:before {
+  .wordmark svg {
     width: 16px;
+    height: 16px;
   }
 }
 

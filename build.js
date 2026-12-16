@@ -21,7 +21,7 @@ import dark from "@shikijs/themes/github-dark";
 import MarkdownIt from "markdown-it";
 
 const origin = "https://vartifact.cc";
-const siteName = "Offscreen";
+const siteName = "Midtone";
 const title = `${siteName} | 部落格`;
 const description = "分享技術及生活";
 const socials = Object.entries({
