@@ -4,14 +4,14 @@
 
 ## 本機預覽
 
-使用 Node.js 22.19 以上版本。
+建議使用 Node.js 22.23.4。其他支援版本見 [package.json](package.json) 的 `engines.node`。
 
 ```sh
 npm ci
 npm run dev
 ```
 
-開啟 Wrangler 顯示的本機網址。修改文章或模板後，在另一個終端機執行 `npm run build`，然後重新整理網頁。新增文章或圖片時，重新啟動 `npm run dev` 以更新 Wrangler 的檔案清單。
+開啟 `cf dev` 顯示的本機網址。修改文章或模板後，在另一個終端機執行 `npm run build`，然後重新整理網頁。新增文章或圖片時，重新啟動 `npm run dev` 以更新本機伺服器的檔案清單。
 
 ## 寫文章
 
@@ -43,7 +43,7 @@ coverAlt: 封面說明
 
 - `npm test` 在暫存目錄測試文章建置流程。
 - `npm run build` 產生靜態網站，輸出至 `dist/`。
-- `npm run check` 建置網站並執行 Wrangler 部署模擬。
+- `npm run check` 建置網站並執行 `cf deploy --dry-run`，不會上傳檔案。
 
 ## Cloudflare
 
@@ -52,10 +52,12 @@ coverAlt: 封面說明
 | 設定 | 值 |
 | --- | --- |
 | 建置指令 | `npm run build` |
-| 部署指令 | `npx wrangler deploy` |
-| 設定檔 | [wrangler.jsonc](wrangler.jsonc) |
+| 部署指令 | `npx cf deploy` |
+| 設定檔 | [cloudflare.config.ts](cloudflare.config.ts) |
 
-手動部署時，登入 Wrangler 後執行 `npm run deploy`，即可建置網站並更新 [vartifact.cc](https://vartifact.cc)。
+專案使用本機安裝的 `cf`，由 Wrangler 負責打包。[wrangler.config.ts](wrangler.config.ts) 指定靜態檔案目錄為 `dist/`。
+
+手動部署時，先用 `npx cf auth login` 登入 Cloudflare，再執行 `npm run deploy`，即可建置網站並更新 [vartifact.cc](https://vartifact.cc)。
 
 ## 設計與授權
 

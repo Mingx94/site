@@ -3,13 +3,13 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.19"
+    "node": "^22.23.0 || ^24.22.0 || ^26.12.0"
   },
   "scripts": {
     "build": "node build.js",
-    "dev": "npm run build && wrangler dev --local",
-    "check": "npm run build && wrangler deploy --dry-run",
-    "deploy": "npm run build && wrangler deploy",
+    "dev": "npm run build && cf dev",
+    "check": "npm run build && cf deploy --dry-run",
+    "deploy": "npm run build && cf deploy",
     "test": "node --test build.test.js"
   },
   "dependencies": {
@@ -18,6 +18,7 @@
     "yaml": "2.9.1"
   },
   "devDependencies": {
+    "cf": "1.1.0",
     "wrangler": "4.173.1"
   }
 }
