@@ -58,7 +58,3 @@ coverAlt: 封面說明
 專案使用本機安裝的 `cf`，由 Wrangler 負責打包。[wrangler.config.ts](wrangler.config.ts) 指定靜態檔案目錄為 `dist/`。
 
 手動部署時，先用 `npx cf auth login` 登入 Cloudflare，再執行 `npm run deploy`，即可建置網站並更新 [vartifact.cc](https://vartifact.cc)。
-
-## 設計與授權
-
-設計沿用 [Astro Sienna](https://github.com/anjay-goel/astro-sienna)，授權見 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

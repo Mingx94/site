@@ -36,38 +36,27 @@
     </script>
     {{extra}}
     <style>{{styles}}</style>
-</head><body><a href="#main" class="skip-link">跳到主要內容</a>
-<div class="wrap">
-
-<header class="site-header" id="main-header">
-	<a href="/" class="wordmark">{{siteName}}</a>
-	<div class="header-right">
-		<nav class="nav" aria-label="主要導覽">
-			<a href="/" {{navhome}}><span>首頁</span></a>
-<a href="/blog" {{navblog}}><span>文章</span></a>
-<a href="/about" {{navabout}}><span>關於</span></a>
-</nav>
-		<button class="theme-toggle" id="theme-toggle" data-theme-toggle type="button" aria-label="切換主題">
-	<span class="icon" aria-hidden="true"></span>
-</button>
-
-
-	</div>
-</header>
-
-<main id="main" tabindex="-1">{{content}}</main>
-
-<footer class="site-footer">
-	<div class="left">
-		<span>© 2025–2026 Michael Tsai</span>
-	</div>
-	<div class="right">
-		<a href="/tags">標籤</a>
-		<span class="sep" aria-hidden="true">·</span>
-		<a href="/rss.xml">RSS</a>
-	</div>
-</footer>
-
-</div>
-<script>{{scripts}}</script>
-</body></html>
+  </head>
+  <body>
+    <a class="skip" href="#main">跳到主要內容</a>
+    <header id="main-header">
+      <a class="wordmark" href="/">{{siteName}}</a>
+      <nav aria-label="主要導覽">
+        <a href="/" {{navhome}}>首頁</a>
+        <a href="/blog" {{navblog}}>文章</a>
+        <a href="/about" {{navabout}}>關於</a>
+        <button type="button" data-theme-toggle id="theme-toggle" aria-label="切換主題"></button>
+      </nav>
+    </header>
+    <main tabindex="-1" id="main">{{content}}</main>
+    <footer>
+      <span>© 2025–2026 Michael Tsai</span>
+      <nav aria-label="其他連結">
+        <a href="/tags">標籤</a>
+        <span aria-hidden="true">·</span>
+        <a href="/rss.xml">RSS</a>
+      </nav>
+    </footer>
+    <script>{{scripts}}</script>
+  </body>
+</html>

@@ -367,20 +367,26 @@ function coverPicture(p) {
 }
 
 function featured(p) {
-  return `<article class="post featured">
- <div class="post-body"><time class="post-stamp" datetime="${p.date}">${p.date.replaceAll("-", ".")}</time>
- <h3 class="post-title"><a class="post-cardlink" href="${p.path}">${esc(p.title)}</a></h3>
- <p class="post-excerpt">${esc(p.description)}</p>
- <div class="post-meta">${p.tags.map((t) => `<a class="tag" href="${tagPath(t)}">${t}</a>`).join("")}</div></div></article>`;
+  const topics = p.tags.map(
+    (tag) => `<a rel="tag" href="${tagPath(tag)}">${tag}</a>`,
+  );
+  return `<article class="featured">
+    <time datetime="${p.date}">${p.date.replaceAll("-", ".")}</time>
+    <h3><a class="post-cardlink" href="${p.path}">${esc(p.title)}</a></h3>
+    <p>${esc(p.description)}</p>
+    <footer>${topics.join("")}</footer>
+  </article>`;
 }
 
 function timeline(list, home = false) {
   if (!list.length) return '<p class="empty-state">目前沒有公開文章。</p>';
   const lead = home ? featured(list[0]) : "";
   const items = list.slice(home ? 1 : 0).map((p) => {
-    const rail = `<div class="post-rail"><time class="post-date" datetime="${p.date}">${p.date.replaceAll("-", "/")}</time><span class="post-dot" aria-hidden="true"></span></div>`;
-    const h = home ? "h3" : "h2";
-    return `<a class="post" href="${p.path}">${rail}<div class="post-body"><${h} class="post-title">${esc(p.title)}</${h}><p class="post-preview">${esc(p.description)}</p></div></a>`;
+    const heading = home ? "h3" : "h2";
+    return `<a class="post" href="${p.path}">
+      <span><time datetime="${p.date}">${p.date.replaceAll("-", "/")}</time></span>
+      <div><${heading}>${esc(p.title)}</${heading}><p>${esc(p.description)}</p></div>
+    </a>`;
   });
   return items.length ? lead + `<div class="timeline">${items.join("")}</div>` : lead;
 }
@@ -421,7 +427,7 @@ page(
 );
 function neighbor(p, dir, label) {
   return p
-    ? `<a class="pager-link ${dir}" href="${p.path}"><span class="pager-eyebrow">${label}</span><span class="pager-title">${esc(p.title)}</span></a>`
+    ? `<a rel="${dir}" href="${p.path}"><small>${label}</small>${esc(p.title)}</a>`
     : "";
 }
 for (const [i, p] of posts.entries()) {
@@ -442,17 +448,17 @@ for (const [i, p] of posts.entries()) {
     }),
     minutes: Math.ceil(words.length / 350) || 1,
     cover: p.cover
-      ? `<div class="post-cover">${coverPicture(p)}</div>`
-      : '<hr class="rule">',
+      ? `<figure>${coverPicture(p)}</figure>`
+      : "<hr>",
     tags: p.tags.length
-      ? `<div class="post-tags">${p.tags.map((t) => `<a class="tag-link" href="${tagPath(t)}">${t}</a>`).join('<span class="sep">·</span>')}</div>`
+      ? `<div class="topics">${p.tags.map((t) => `<a rel="tag" href="${tagPath(t)}">${t}</a>`).join('<span aria-hidden="true">·</span>')}</div>`
       : "",
     updated: p.updated && p.updated !== p.date
       ? ` · <time datetime="${p.updated}">更新於 ${p.updated}</time>`
       : "",
     pager:
       posts.length > 1
-        ? `<nav class="post-pager">${neighbor(posts[i + 1], "prev", "上一篇")}${neighbor(posts[i - 1], "next", "下一篇")}</nav>`
+        ? `<nav class="neighbors" aria-label="相鄰文章">${neighbor(posts[i + 1], "prev", "上一篇")}${neighbor(posts[i - 1], "next", "下一篇")}</nav>`
         : "",
   });
   page(p.path, `${p.title} | ${siteName}`, content, p.description, p);
