@@ -6,21 +6,6 @@ async function copyText(text) {
     return false;
   }
 }
-function headingId(text, used) {
-  const base =
-    text
-      .normalize("NFKC")
-      .toLocaleLowerCase("zh-TW")
-      .trim()
-      .replace(/[^\p{L}\p{N}]+/gu, "-")
-      .replace(/^-+|-+$/g, "") || "section";
-  let id = base;
-  for (let n = 2; used.has(id); n += 1) id = `${base}-${n}`;
-  used.add(id);
-  return id;
-}
-
-const root = document.documentElement;
 const scrollButton = document.querySelector("#to-top-btn");
 const hero = document.querySelector("#blog-hero");
 if (scrollButton && hero) {
@@ -39,65 +24,24 @@ if (scrollButton && hero) {
     }),
   );
 }
-const progress = document.querySelector("#reading-progress");
-if (progress) {
-  let queued = false;
-  const update = () => {
-    const max = root.scrollHeight - root.clientHeight;
-    progress.style.width =
-      (max > 0 ? Math.max(0, Math.min(100, (root.scrollTop / max) * 100)) : 0) +
-      "%";
-    queued = false;
-  };
-  const schedule = () => {
-    if (!queued) {
-      queued = true;
-      requestAnimationFrame(update);
-    }
-  };
-  update();
-  addEventListener("scroll", schedule, { passive: true });
-  addEventListener("resize", schedule, { passive: true });
-  new ResizeObserver(schedule).observe(document.body);
-}
-const headings = document.querySelectorAll(
-  "#article-content :is(h1,h2,h3,h4,h5,h6)",
-);
-const reserved = new Set(
-  Array.from(document.querySelectorAll("[id]")).map((el) => el.id),
-);
-for (const heading of headings) {
-  const title = heading.textContent ?? "段落";
-  if (!heading.id) heading.id = headingId(title, reserved);
-  const link = document.createElement("a");
-  link.className = "heading-anchor";
-  link.href = "#" + encodeURIComponent(heading.id);
-  link.setAttribute("aria-label", "複製段落連結：" + title);
-  link.textContent = "#";
+for (const link of document.querySelectorAll(".heading-anchor")) {
   link.addEventListener("click", async () => {
-    const url = new URL(location.href);
-    url.hash = heading.id;
-    if (await copyText(url.href)) {
+    if (await copyText(link.href)) {
       link.textContent = "✓";
-      setTimeout(() => {
-        link.textContent = "#";
-      }, 1500);
+      setTimeout(() => (link.textContent = "#"), 1500);
     }
   });
-  heading.insertBefore(link, heading.firstChild);
 }
-if (location.hash) {
-  try {
-    document
-      .getElementById(decodeURIComponent(location.hash.slice(1)))
-      ?.scrollIntoView();
-  } catch {}
-}
+const overflow = new ResizeObserver((entries) => {
+  for (const { target } of entries) {
+    if (target.scrollWidth > target.clientWidth) target.tabIndex = 0;
+    else target.removeAttribute("tabindex");
+  }
+});
 for (const block of document.querySelectorAll(
   "#article-content pre, #article-content .table-wrapper",
-)) {
-  if (block.scrollWidth > block.clientWidth) block.tabIndex = 0;
-}
+))
+  overflow.observe(block);
 
 document.querySelectorAll("[data-share-copy]").forEach((button) => {
   const label = button.querySelector(".share-copy-label");

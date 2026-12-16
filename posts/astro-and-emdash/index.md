@@ -1,13 +1,10 @@
 ---
-{
-  "title": "Astro 與 EmDash",
-  "description": "Cloudflare 收購 Astro 之後，製作了基於 Astro 的 CMS：EmDash",
-  "date": "2026-09-16",
-  "updated": "2026-09-16",
-  "tags": ["astro", "cloudflare", "emdash"],
-  "cover": "cover.webp",
-  "coverAlt": "初次使用 Astro.js"
-}
+title: Astro 與 EmDash
+description: Cloudflare 收購 Astro 之後，製作了基於 Astro 的 CMS：EmDash
+date: 2026-09-16
+updated: 2026-09-16
+tags: [astro, cloudflare, emdash]
+coverAlt: 初次使用 Astro.js
 ---
 
 2026 年初 Cloudflare 正式收購 Astro 的核心團隊後，於同年 4 月推出了完全以 TypeScript 打造的開源內容管理系統（CMS）——**EmDash**。官方將其定位為「WordPress 的現代精神繼承者」，核心目標是解決長年困擾傳統 CMS 的外掛安全性問題，並結合 Astro 的渲染能力與 Cloudflare 的邊緣（Edge）運算架構，打造一個原生支援 TypeScript、具備沙箱安全隔離機制的無伺服器 CMS。

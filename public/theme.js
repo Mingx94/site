@@ -1,8 +1,5 @@
 (() => {
-  let saved;
-  try {
-    saved = localStorage.getItem("theme");
-  } catch {}
+  const saved = document.documentElement.dataset.theme;
   const system = matchMedia("(prefers-color-scheme: dark)");
   let preference = saved === "light" || saved === "dark" ? saved : null;
   const apply = () => {
@@ -29,26 +26,15 @@
         : null;
     apply();
   });
-  addEventListener(
-    "DOMContentLoaded",
-    () => {
+  document
+    .querySelector("[data-theme-toggle]")
+    ?.addEventListener("click", () => {
+      preference =
+        document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      try {
+        localStorage.setItem("theme", preference);
+      } catch {}
       apply();
-      document
-        .querySelector("[data-theme-toggle]")
-        ?.addEventListener("click", () => {
-          preference =
-            document.documentElement.dataset.theme === "dark"
-              ? "light"
-              : "dark";
-          try {
-            localStorage.setItem("theme", preference);
-          } catch {}
-          apply();
-        });
-      requestAnimationFrame(() =>
-        document.documentElement.classList.add("theme-ready"),
-      );
-    },
-    { once: true },
-  );
+    });
+  document.documentElement.classList.add("theme-ready");
 })();

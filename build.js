@@ -6,7 +6,9 @@ import {
   cpSync,
   rmSync,
 } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
+import sharp from "sharp";
+import { parse } from "yaml";
 import MarkdownIt from "markdown-it";
 
 const origin = "https://vartifact.cc";
@@ -43,22 +45,92 @@ const validDate = (d) =>
   new Date(d).toISOString().startsWith(d);
 const validName = (s) => typeof s === "string" && /^[\p{L}\p{N}_-]+$/u.test(s);
 const imageFile = /^[\p{L}\p{N}_.-]+\.(?:png|jpg|jpeg|webp|avif|gif)$/iu;
-function loadPost(slug) {
+function headingId(text, used) {
+  const base =
+    text
+      .normalize("NFKC")
+      .toLocaleLowerCase("zh-TW")
+      .trim()
+      .replace(/[^\p{L}\p{N}]+/gu, "-")
+      .replace(/^-+|-+$/g, "") || "section";
+  let id = base;
+  for (let n = 2; used.has(id); n += 1) id = `${base}-${n}`;
+  used.add(id);
+  return id;
+}
+
+const reservedIds = [
+  ...(read("templates/base.html") + read("templates/post.html")).matchAll(
+    /\bid="([^"]+)"/g,
+  ),
+].map((m) => m[1]);
+function plainText(inline) {
+  return inline.children
+    .filter((t) =>
+      ["text", "code_inline", "softbreak", "hardbreak"].includes(t.type),
+    )
+    .map((t) => (t.type.endsWith("break") ? " " : t.content))
+    .join("")
+    .trim();
+}
+md.renderer.rules.heading_open = (tokens, i, options, env, self) => {
+  const title = plainText(tokens[i + 1]) || "段落";
+  const id = headingId(title, env.ids);
+  tokens[i].attrSet("id", id);
+  return (
+    self.renderToken(tokens, i, options) +
+    `<a class="heading-anchor" href="#${encodeURIComponent(id)}" aria-label="段落連結：${esc(title)}">#</a>`
+  );
+};
+
+const sizes =
+  "(max-width: 420px) calc(100vw - 32px), (max-width: 720px) calc(100vw - 44px), (max-width: 1024px) calc(100vw - 64px), 960px";
+async function prepareImage(dir, path, file) {
+  const input = join(dir, file);
+  const meta = await sharp(input).metadata();
+  const { width, height } = meta.autoOrient;
+  const src = path + "/" + encodeURIComponent(file);
+  const variants = [];
+  const folder = join("dist/blog", basename(dir));
+  mkdirSync(folder, { recursive: true });
+  cpSync(input, join(folder, file));
+  // Keep animated originals intact. Never enlarge smaller images.
+  if (!(meta.pages > 1)) {
+    for (const w of [480, 720, 960, 1600]) {
+      if (w >= width) break;
+      mkdirSync(join(folder, "sizes"), { recursive: true });
+      const name = `${file}.${w}.webp`;
+      await sharp(input)
+        .autoOrient()
+        .resize(w)
+        .webp({ quality: 82 })
+        .toFile(join(folder, "sizes", name));
+      variants.push(`${path}/sizes/${encodeURIComponent(name)} ${w}w`);
+    }
+  }
+  const attrs = { src, width: String(width), height: String(height) };
+  if (variants.length) {
+    if (width <= 1600) variants.push(`${src} ${width}w`);
+    Object.assign(attrs, { srcset: variants.join(", "), sizes });
+  }
+  return attrs;
+}
+async function loadPost(slug) {
   if (!validName(slug)) throw Error(`Invalid slug: ${slug}`);
   const dir = `posts/${slug}`;
   const source = read(dir + "/index.md").replaceAll("\r\n", "\n");
   const match = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(source);
-  if (!match) throw Error(`Missing JSON front matter in ${dir}`);
+  if (!match) throw Error(`Missing YAML front matter in ${dir}`);
   const {
     title,
     date,
     updated,
-    description = "",
+    description,
     tags = [],
     cover,
     coverAlt = "",
     draft = false,
-  } = JSON.parse(match[1]);
+  } = parse(match[1]);
   if (typeof draft !== "boolean") throw Error(`Invalid draft in ${dir}`);
   if (draft) return null;
   if (
@@ -68,7 +140,8 @@ function loadPost(slug) {
     (updated !== undefined && !validDate(updated)) ||
     !Array.isArray(tags) ||
     !tags.every(validName) ||
-    typeof description !== "string" ||
+    (description !== undefined && typeof description !== "string") ||
+    (cover !== undefined && typeof cover !== "string") ||
     typeof coverAlt !== "string"
   )
     throw Error(`Invalid metadata in ${dir}`);
@@ -76,45 +149,66 @@ function loadPost(slug) {
   const images = readdirSync(dir, { withFileTypes: true })
     .filter((f) => f.isFile() && imageFile.test(f.name))
     .map((f) => f.name);
-  const localImage = (name) => {
+  const prepared = new Map();
+  async function localImage(name) {
     const file = decodeURIComponent(name.replace(/^\.\//, ""));
     if (!images.includes(file)) throw Error(`Missing image: ${dir}/${file}`);
-    return path + "/" + encodeURIComponent(file);
-  };
+    if (!prepared.has(file))
+      prepared.set(file, await prepareImage(dir, path, file));
+    return prepared.get(file);
+  }
+  const coverName =
+    cover ?? images.find((file) => /^cover\.[a-z]+$/i.test(file));
   const tokens = md.parse(match[2], {});
-  for (const block of tokens)
+  let excerpt = "";
+  for (const [i, block] of tokens.entries()) {
+    if (
+      !excerpt &&
+      tokens[i - 1]?.type === "paragraph_open" &&
+      block.type === "inline"
+    )
+      excerpt = Array.from(plainText(block)).slice(0, 120).join("");
     for (const token of block.children ?? []) {
-      if (token.type === "image")
-        token.attrSet("src", localImage(token.attrGet("src")));
+      if (token.type !== "image") continue;
+      const attrs = await localImage(token.attrGet("src"));
+      for (const [key, value] of Object.entries(attrs))
+        token.attrSet(key, value);
+      token.attrSet("loading", "lazy");
+      token.attrSet("decoding", "async");
     }
-  const body = md.renderer.render(tokens, md.options, {});
+  }
+  const body = md.renderer.render(tokens, md.options, {
+    ids: new Set(reservedIds),
+  });
   return {
     slug,
-    dir,
     path,
     title,
     date,
     updated,
-    description,
+    description: description ?? excerpt,
     tags: [...new Set(tags)],
-    cover: cover ? localImage(cover) : null,
+    cover: coverName ? await localImage(coverName) : null,
     coverAlt,
-    images,
     body,
     source,
   };
 }
-const posts = readdirSync("posts", { withFileTypes: true })
-  .filter((f) => f.isDirectory())
-  .map((f) => loadPost(f.name))
-  .filter(Boolean)
-  .sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
 rmSync("dist", { recursive: true, force: true });
 cpSync("public", "dist", { recursive: true });
+const posts = [];
+for (const entry of readdirSync("posts", { withFileTypes: true })) {
+  if (!entry.isDirectory()) continue;
+  const post = await loadPost(entry.name);
+  if (post) posts.push(post);
+}
+posts.sort(
+  (a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug),
+);
 const urls = [];
 function page(path, name, content, desc = description, post) {
   const canonical = origin + path;
-  const image = origin + (post?.cover || "/og.jpg");
+  const image = origin + (post?.cover?.src || "/og.jpg");
   const active = 'aria-current="page" class="active"';
   const missing = path === "/404";
   let extra = missing ? '<meta name="robots" content="noindex">' : "";
@@ -168,17 +262,17 @@ function timeline(list, home = false) {
   const items = list.map((p, i) => {
     const rail = `<div class="post-rail"><time class="post-date" datetime="${p.date}">${p.date.replaceAll("-", "/")}</time><span class="post-dot" aria-hidden="true"></span></div>`;
     if (home && i === 0)
-      return `<div class="post featured" style="--i:0">${rail}
+      return `<div class="post featured">${rail}
  <div class="post-body"><div class="post-stamp">最新文章 · ${stamp(p)}</div>
  <h3 class="post-title"><a class="post-cardlink" href="${p.path}">${esc(p.title)}</a></h3>
  <p class="post-excerpt">${esc(p.description)}</p>
  <div class="post-meta">${p.tags.map((t) => `<a class="tag" href="${tagPath(t)}">${t}</a>`).join('<span class="dot">·</span>')}</div></div></div>`;
     const h = home ? "h3" : "h2";
-    return `<a class="post" href="${p.path}" style="--i:${i}">${rail}<div class="post-body"><${h} class="post-title">${esc(p.title)}</${h}><p class="post-preview">${esc(p.description)}</p></div></a>`;
+    return `<a class="post" href="${p.path}">${rail}<div class="post-body"><${h} class="post-title">${esc(p.title)}</${h}><p class="post-preview">${esc(p.description)}</p></div></a>`;
   });
   if (home)
     items.push(
-      `<div class="archive-link" style="--i:${list.length}"><a href="/blog">查看全部 ${posts.length} 篇文章 →</a></div>`,
+      `<div class="archive-link"><a href="/blog">查看全部 ${posts.length} 篇文章 →</a></div>`,
     );
   return `<div class="timeline">${items.join("")}</div>`;
 }
@@ -226,9 +320,6 @@ function neighbor(p, dir, label) {
 }
 for (const [i, p] of posts.entries()) {
   const url = origin + p.path;
-  const folder = "dist/blog/" + p.slug;
-  mkdirSync(folder, { recursive: true });
-  for (const image of p.images) cpSync(join(p.dir, image), join(folder, image));
   write("blog/" + p.slug + ".md", p.source);
   const words =
     p.body.replace(/<[^>]*>/g, " ").match(/\p{Script=Han}|[a-z0-9]+/giu) ?? [];
@@ -246,7 +337,9 @@ for (const [i, p] of posts.entries()) {
     }),
     minutes: Math.ceil(words.length / 350) || 1,
     cover: p.cover
-      ? `<div class="post-cover"><img src="${p.cover}" alt="${esc(p.coverAlt)}" fetchpriority="high"></div>`
+      ? `<div class="post-cover"><img ${Object.entries(p.cover)
+          .map(([key, value]) => `${key}="${esc(value)}"`)
+          .join(" ")} alt="${esc(p.coverAlt)}" fetchpriority="high"></div>`
       : '<hr class="rule">',
     tags: p.tags.length
       ? `<div class="post-tags">${p.tags.map((t) => `<a class="tag-link" href="${tagPath(t)}">${t}</a>`).join('<span class="sep">·</span>')}</div>`
