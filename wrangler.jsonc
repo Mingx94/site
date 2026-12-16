@@ -1,6 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "site",
+  "compatibility_date":"2026-12-08",
   "routes": [{ "pattern": "vartifact.cc", "custom_domain": true }],
   "assets": {
     "directory": "./dist",
