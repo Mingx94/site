@@ -370,11 +370,18 @@ function featured(p) {
   const topics = p.tags.map(
     (tag) => `<a rel="tag" href="${tagPath(tag)}">${tag}</a>`,
   );
-  return `<article class="featured">
-    <time datetime="${p.date}">${p.date.replaceAll("-", ".")}</time>
-    <h3><a class="post-cardlink" href="${p.path}">${esc(p.title)}</a></h3>
-    <p>${esc(p.description)}</p>
-    <footer>${topics.join("")}</footer>
+  const coverHtml = p.cover
+    ? `<a class="featured-media" href="${p.path}" tabindex="-1" aria-hidden="true"><img src="${esc(p.cover.attrs.src)}" width="${esc(p.cover.attrs.width)}" height="${esc(p.cover.attrs.height)}" alt="" loading="eager" decoding="async"></a>`
+    : "";
+  const hasCover = p.cover ? " featured--with-cover" : "";
+  return `<article class="featured${hasCover}">
+    ${coverHtml}
+    <div class="featured-body">
+      <time datetime="${p.date}">${p.date.replaceAll("-", ".")}</time>
+      <h3><a class="post-cardlink" href="${p.path}">${esc(p.title)}</a></h3>
+      <p>${esc(p.description)}</p>
+      ${topics.length ? `<footer>${topics.join("")}</footer>` : ""}
+    </div>
   </article>`;
 }
 

@@ -7,7 +7,7 @@
     document.documentElement.dataset.theme = theme;
     document.querySelector('meta[name="color-scheme"]').content = theme;
     document.querySelector('meta[name="theme-color"]').content =
-      theme === "dark" ? "#0f151f" : "#ffffff";
+      theme === "dark" ? "#0d1110" : "#f7f8f7";
     const button = document.querySelector("[data-theme-toggle]");
     button?.setAttribute(
       "aria-label",
