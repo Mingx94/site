@@ -84,7 +84,7 @@ md.renderer.rules.heading_open = (tokens, i, options, env, self) => {
 };
 
 const sizes =
-  "(max-width: 420px) calc(100vw - 32px), (max-width: 720px) calc(100vw - 44px), (max-width: 1024px) calc(100vw - 64px), 960px";
+  "(max-width: 420px) calc(100vw - 32px), (max-width: 720px) calc(100vw - 44px), min(45rem, calc(100vw - 64px))";
 async function prepareImage(dir, path, file) {
   const input = join(dir, file);
   const meta = await sharp(input).metadata();
