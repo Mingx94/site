@@ -13,14 +13,22 @@
     "test": "node --test build.test.js"
   },
   "dependencies": {
+    "@shikijs/engine-oniguruma": "4.6.1",
+    "@shikijs/langs": "4.6.1",
+    "@shikijs/primitive": "4.6.1",
+    "@shikijs/themes": "4.6.1",
     "markdown-it": "15.1.0",
     "sharp": "0.35.6",
-    "shiki": "4.6.1",
     "yaml": "2.9.1"
   },
   "devDependencies": {
     "cf": "1.1.0",
     "esbuild": "0.28.2",
     "wrangler": "4.173.1"
+  },
+  "overrides": {
+    "miniflare@5.20261208.1": {
+      "sharp": "$sharp"
+    }
   }
 }

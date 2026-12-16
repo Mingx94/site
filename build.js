@@ -10,7 +10,14 @@ import { basename, dirname, join } from "node:path";
 import { transformSync } from "esbuild";
 import sharp from "sharp";
 import { parse } from "yaml";
-import { bundledLanguagesInfo, createHighlighter } from "shiki";
+import { createOnigurumaEngine } from "@shikijs/engine-oniguruma";
+import { languageNames, languageAliasNames } from "@shikijs/langs";
+import {
+  createShikiPrimitiveAsync,
+  codeToTokensWithThemes,
+} from "@shikijs/primitive";
+import light from "@shikijs/themes/github-light";
+import dark from "@shikijs/themes/github-dark";
 import MarkdownIt from "markdown-it";
 
 const origin = "https://vartifact.cc";
@@ -30,15 +37,26 @@ const esc = md.utils.escapeHtml;
 md.renderer.rules.table_open = () => '<div class="table-wrapper"><table>';
 md.renderer.rules.table_close = () => "</table></div>";
 // Load grammars only for languages used in published Markdown.
-const themes = { light: "github-light", dark: "github-dark" };
-const highlighter = await createHighlighter({
-  themes: Object.values(themes),
+const themes = { light: light.name, dark: dark.name };
+const highlighter = await createShikiPrimitiveAsync({
+  engine: createOnigurumaEngine(import("@shikijs/engine-oniguruma/wasm-inlined")),
+  themes: [light, dark],
   langs: [],
 });
+const supported = new Set([...languageNames, ...languageAliasNames]);
+// These aliases have no matching export in @shikijs/langs.
+const aliases = new Map([
+  ["c++", "cpp"], ["c#", "csharp"], ["f#", "fsharp"], ["文言", "wenyan"],
+]);
 const languages = new Map();
-for (const language of bundledLanguagesInfo) {
-  for (const key of [language.id, ...(language.aliases ?? [])])
-    languages.set(key, language);
+async function loadLanguage(key) {
+  const name = aliases.get(key) ?? key;
+  if (!supported.has(name) || languages.has(key)) return;
+  const { default: grammars } = await import(`@shikijs/langs/${name}`);
+  const language = grammars.at(-1);
+  if (!language.displayName) return;
+  highlighter.loadLanguageSync(...grammars);
+  languages.set(key, language);
 }
 const badges = new Map([
   ["typescript", "TS"], ["javascript", "JS"], ["shellscript", "$"],
@@ -54,19 +72,27 @@ const colorReplacements = {
 };
 
 const languageKey = (info) => info.trim().split(/\s+/, 1)[0].toLowerCase();
+// Render Shiki tokens directly to avoid a general-purpose HTML syntax tree.
+function highlight(content, lang) {
+  const lines = codeToTokensWithThemes(highlighter, content, {
+    lang, themes, colorReplacements,
+  });
+  function span({ content, variants }) {
+    if (!content.trim()) return content;
+    const style = `--shiki-light:${variants.light.color};--shiki-dark:${variants.dark.color}`;
+    return `<span style="${style}">${esc(content)}</span>`;
+  }
+  const html = lines.map((line) => line.map(span).join("")).join("\n");
+  return `<pre class="shiki" tabindex="0"><code>${html}</code></pre>`;
+}
 function renderCode(tokens, i) {
   const { content, info } = tokens[i];
   const key = languageKey(info);
   const language = languages.get(key);
-  const label = key === "bash" ? "Bash" : language?.name ?? "純文字";
-  const badge = badges.get(language?.id) ?? "</>";
+  const label = key === "bash" ? "Bash" : language?.displayName ?? "純文字";
+  const badge = badges.get(language?.name) ?? "</>";
   const pre = language
-    ? highlighter.codeToHtml(content, {
-        lang: language.id,
-        themes,
-        defaultColor: false,
-        colorReplacements,
-      })
+    ? highlight(content, language.name)
     : `<pre><code>${esc(content)}</code></pre>`;
   return `<div class="code-block">
 <div class="code-toolbar"><span class="code-badge" aria-hidden="true">${esc(badge)}</span>${esc(label)}</div>
@@ -235,16 +261,9 @@ async function loadPost(slug) {
     cover ?? images.find((file) => /^cover\.[a-z]+$/i.test(file));
   const preparedCover = coverName ? await localImage(coverName, true) : null;
   const tokens = md.parse(match[2], {});
-  const grammars = new Set();
-  for (const token of tokens) {
-    if (token.type !== "fence") continue;
-    const key = languageKey(token.info);
-    const language = languages.get(key);
-    if (language) grammars.add(language.id);
-  }
-  if (grammars.size) await highlighter.loadLanguage(...grammars);
   let excerpt = "";
   for (const [i, block] of tokens.entries()) {
+    if (block.type === "fence") await loadLanguage(languageKey(block.info));
     if (
       !excerpt &&
       tokens[i - 1]?.type === "paragraph_open" &&

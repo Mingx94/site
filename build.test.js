@@ -66,6 +66,12 @@ test("build from local posts only", async (t) => {
       "const enabled = true;",
       "```",
       "",
+      "```c++",
+      "if (x < y && ready) {",
+      "  run();",
+      "}",
+      "```",
+      "",
       "```unknown-lang",
       "<script>alert(1)</script>",
       "```",
@@ -130,6 +136,13 @@ test("build from local posts only", async (t) => {
   assert.doesNotMatch(yaml, /srcset=/);
   assert.match(yaml, />TypeScript<\/div>/);
   assert.match(yaml, /<span style="--shiki-light:#[a-f0-9]+;--shiki-dark:#[a-f0-9]+">const</i);
+  assert.match(yaml, />C\+\+<\/div>/);
+  const snippets = [...yaml.matchAll(/<pre class="shiki"[^>]*><code>(.*?)<\/code>/gs)];
+  assert.equal(snippets.length, 2);
+  assert.equal(
+    snippets[1][1].replace(/<[^>]*>/g, ""),
+    "if (x &lt; y &amp;&amp; ready) {\n  run();\n}\n",
+  );
   assert.ok(yaml.includes("&lt;script&gt;alert(1)&lt;/script&gt;"));
   assert.ok(yaml.includes("<pre><code>indented &amp; plain"));
   assert.doesNotMatch(home, /--shiki-light/);
