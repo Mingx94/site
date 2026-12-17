@@ -22,9 +22,7 @@
  */
 import { oracleProperty, differs, pass } from "@tanstack/oracles";
 import { vi } from "vitest";
-import * as fs from "node:fs";
-import { join } from "node:path";
-import { tmpdir } from "node:os";
+import { inBuildSandbox } from "./build-sandbox.js";
 
 const decision = "Decision by Michael Tsai (GitHub Mingx94), 2026-12-17: ";
 const limits = "有效純文字文章，檢查檔案和索引成員，不檢查版面與部署。";
@@ -115,32 +113,13 @@ async function build(posts, fs) {
 }
 
 async function run(posts, previous) {
-  const dir = fs.mkdtempSync(join(tmpdir(), "publication-"));
-  const local = {};
-  for (const key of [
-    "readFileSync",
-    "writeFileSync",
-    "mkdirSync",
-    "readdirSync",
-    "rmSync",
-    "existsSync",
-  ])
-    local[key] = (path, ...args) => fs[key](join(dir, path), ...args);
-  local.cpSync = (from, to, options) =>
-    fs.cpSync(join(dir, from), join(dir, to), options);
-  try {
-    for (const name of ["templates", "public"])
-      fs.cpSync(name, join(dir, name), { recursive: true });
-    vi.doMock("node:fs", () => local);
+  return inBuildSandbox(async (local) => {
     if (previous) {
       await build(previous, local);
       local.rmSync("posts", { recursive: true });
     }
     return await build(posts, local);
-  } finally {
-    vi.doUnmock("node:fs");
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
+  });
 }
 
 // 每條規則各自比對一個公開觀察值。校準故意放入錯誤答案。

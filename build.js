@@ -219,6 +219,15 @@ function normalizeTags(tags) {
   return [...new Set(tags.map((tag) => tag.toLowerCase()))];
 }
 
+function selectCover(cover, images) {
+  return (
+    cover ??
+    images.find((file) => /^cover\.webp$/i.test(file)) ??
+    images.find((file) => /^cover\.jpe?g$/i.test(file)) ??
+    images.find((file) => /^cover\.[a-z]+$/i.test(file))
+  );
+}
+
 async function loadPost(slug) {
   if (!validName(slug)) throw Error(`Invalid slug: ${slug}`);
   const dir = `posts/${slug}`;
@@ -261,8 +270,7 @@ async function loadPost(slug) {
       prepared.set(file, await prepareImage(dir, path, file, isCover));
     return prepared.get(file);
   }
-  const coverName =
-    cover ?? images.find((file) => /^cover\.[a-z]+$/i.test(file));
+  const coverName = selectCover(cover, images);
   const preparedCover = coverName ? await localImage(coverName, true) : null;
   const tokens = md.parse(match[2], {});
   let excerpt = "";
