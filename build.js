@@ -41,7 +41,6 @@ const themes = { light: light.name, dark: dark.name };
 const highlighter = await createShikiPrimitiveAsync({
   engine: createOnigurumaEngine(import("@shikijs/engine-oniguruma/wasm-inlined")),
   themes: [light, dark],
-  langs: [],
 });
 const supported = new Set([...languageNames, ...languageAliasNames]);
 // These aliases have no matching export in @shikijs/langs.
@@ -71,7 +70,8 @@ const colorReplacements = {
   },
 };
 
-const languageKey = (info) => info.trim().split(/\s+/, 1)[0].toLowerCase();
+const languageKey = (info) =>
+  md.utils.unescapeAll(info).trim().split(/\s+/, 1)[0].toLowerCase();
 // Render Shiki tokens directly to avoid a general-purpose HTML syntax tree.
 function highlight(content, lang) {
   const lines = codeToTokensWithThemes(highlighter, content, {
