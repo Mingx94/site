@@ -161,7 +161,7 @@ function plainText(inline) {
     .join("")
     .trim();
 }
-md.renderer.rules.heading_open = (tokens, i, options, env, self) => {
+function renderHeading(tokens, i, options, env, self) {
   const title = plainText(tokens[i + 1]) || "段落";
   const id = headingId(title, env.ids);
   tokens[i].attrSet("id", id);
@@ -169,7 +169,8 @@ md.renderer.rules.heading_open = (tokens, i, options, env, self) => {
     self.renderToken(tokens, i, options) +
     `<a class="heading-anchor" href="#${encodeURIComponent(id)}" aria-label="段落連結：${esc(title)}">#</a>`
   );
-};
+}
+md.renderer.rules.heading_open = renderHeading;
 
 const sizes =
   "(max-width: 420px) calc(100vw - 32px), (max-width: 720px) calc(100vw - 44px), min(45rem, calc(100vw - 64px))";
@@ -228,6 +229,18 @@ function selectCover(cover, images) {
   );
 }
 
+const graphemes = new Intl.Segmenter("zh-TW");
+
+function postDescription(description, paragraph) {
+  if (description !== undefined) return description;
+  let count = 0;
+  for (const { index } of graphemes.segment(paragraph)) {
+    if (count === 120) return paragraph.slice(0, index);
+    count += 1;
+  }
+  return paragraph;
+}
+
 async function loadPost(slug) {
   if (!validName(slug)) throw Error(`Invalid slug: ${slug}`);
   const dir = `posts/${slug}`;
@@ -281,7 +294,7 @@ async function loadPost(slug) {
       tokens[i - 1]?.type === "paragraph_open" &&
       block.type === "inline"
     )
-      excerpt = Array.from(plainText(block)).slice(0, 120).join("");
+      excerpt = plainText(block);
     for (const token of block.children ?? []) {
       if (token.type !== "image") continue;
       const { attrs } = await localImage(token.attrGet("src"));
@@ -300,7 +313,7 @@ async function loadPost(slug) {
     title,
     date,
     updated,
-    description: description ?? excerpt,
+    description: postDescription(description, excerpt),
     tags: normalizeTags(tags),
     cover: preparedCover,
     coverAlt,

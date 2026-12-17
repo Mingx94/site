@@ -21,14 +21,14 @@
  * 多幀動畫不產生靜態縮圖。
  *
  * 用已知像素與方向產生圖檔，建置後比對位元、解碼尺寸和 HTML。
+ * 同一條規則的輸入各自成篇，一次建置後依文章逐一核對。
  * 同一張圖也可以同時出現在封面與內文。候選圖的優先級由格式決定，
  * 同級不指定順序。輸入限本機有效圖片，不檢查壓縮品質或瀏覽器選圖。
  */
-import { oracleProperty, differs, pass } from "@tanstack/oracles";
-import { vi } from "vitest";
+import { oracleProperty, differs, pass, violation } from "@tanstack/oracles";
 import sharp from "sharp";
 import { join } from "node:path";
-import { inBuildSandbox } from "./build-sandbox.js";
+import { buildSite, inBuildSandbox } from "./build-sandbox.js";
 
 const decision = "Decision by Michael Tsai (GitHub Mingx94), 2026-12-17: ";
 const widths = [480, 720, 960, 1200, 1600];
@@ -102,26 +102,27 @@ async function fixture({ width, height, rotate, animated }, path) {
   }
 }
 
-async function render(plan, fs, root) {
-  fs.mkdirSync("posts/p", { recursive: true });
+async function writePost(plan, slug, fs, root) {
+  fs.mkdirSync(`posts/${slug}`, { recursive: true });
   for (const file of plan.names)
-    await fixture(plan, join(root, "posts/p", file));
-  const meta = { title: "p", date: "2026-01-01", cover: plan.cover };
+    await fixture(plan, join(root, `posts/${slug}`, file));
+  const meta = { title: slug, date: "2026-01-01", cover: plan.cover };
   fs.writeFileSync(
-    "posts/p/index.md",
+    `posts/${slug}/index.md`,
     "---\n" +
       JSON.stringify(meta) +
       "\n---\n" +
       (plan.inline ? "![圖](./" + plan.inline + ")" : "text"),
   );
-  vi.resetModules();
-  await import("../build.js");
-  const html = fs.readFileSync("dist/blog/p.html", "utf8");
+}
+
+async function readPost(plan, slug, fs) {
+  const html = fs.readFileSync(`dist/blog/${slug}.html`, "utf8");
   const img = [...html.matchAll(/<img [^>]*>/g)].map((m) => m[0]);
   const src = (tag) => decodeURIComponent(tag.match(/ src="([^"]+)"/)[1]);
   const cover = html.match(/<picture>[\s\S]*?<img [^>]*>/)?.[0];
   const original = plan.inline;
-  const base = "dist/blog/p/";
+  const base = `dist/blog/${slug}/`;
   const sizes = fs.existsSync(base + "sizes")
     ? fs.readdirSync(base + "sizes")
     : [];
@@ -161,7 +162,7 @@ async function render(plan, fs, root) {
     preserved:
       original &&
       fs
-        .readFileSync("posts/p/" + original)
+        .readFileSync(`posts/${slug}/${original}`)
         .equals(fs.readFileSync(base + original)),
     variants,
     declared,
@@ -194,6 +195,8 @@ function law(
   wrong,
   authority = "README.md 寫文章、build.test.js 圖片尺寸",
 ) {
+  // 每批只共用一次建置，不跨規則、校準或重播共用結果。
+  const batch = plans.map((plan, i) => ({ plan, slug: "p" + i }));
   oracleProperty({
     id,
     owns: ["build.js#prepareImage", "build.js#selectCover"],
@@ -203,42 +206,86 @@ function law(
       limits: "有效本機圖檔，檢查文章頁與檔案，不測瀏覽器解碼。",
     },
     histories: {
-      enumerated: plans,
+      enumerated: [batch],
       states: [...new Set(plans.flatMap(reached))],
     },
-    reached,
-    model,
-    async driver(plan, observe) {
+    label: (entries) => `batch of ${entries.length}`,
+    reached: (entries) => new Set(entries.flatMap(({ plan }) => reached(plan))),
+    model: (entries) => entries.map(({ plan, slug }) => model(plan, slug)),
+    async driver(entries, observe) {
+      let checkpoint = "setup";
       try {
-        const out = await inBuildSandbox((fs, root) => render(plan, fs, root));
-        observe("dist", project(out, plan));
+        await inBuildSandbox(async (fs, root) => {
+          for (const { plan, slug } of entries) {
+            checkpoint = slug;
+            await writePost(plan, slug, fs, root);
+          }
+          checkpoint = "build";
+          await buildSite(root);
+          for (const { plan, slug } of entries) {
+            checkpoint = slug;
+            observe(slug, project(await readPost(plan, slug, fs), plan));
+          }
+        });
       } catch (error) {
-        observe("dist", { error: String(error) });
+        observe(checkpoint, { error: String(error) });
       }
     },
-    check(_, trace, expected) {
-      const actual = trace[0].value;
-      if (id === "cover" && expected.includes(actual)) return pass;
-      return (
-        differs(
-          "dist",
+    check(entries, trace, expected) {
+      const error = trace.find(({ value }) => value?.error);
+      if (error) return violation(error.checkpoint, error.value.error, id);
+      for (const [i, { plan, slug }] of entries.entries()) {
+        const actual = trace[i]?.value;
+        if (id === "cover" && expected[i].includes(actual)) continue;
+        const failure = differs(
+          slug,
           id,
           actual,
-          expected,
-          JSON.stringify({ actual, expected }),
-        ) ?? pass
-      );
+          expected[i],
+          JSON.stringify({ slug, plan, actual, expected: expected[i] }),
+        );
+        if (failure) return failure;
+      }
+      return differs("batch", id, trace.length, entries.length) ?? pass;
     },
     calibrations: [
       {
         name: id + "-wrong",
         law: id,
         history: { enumerated: 0 },
-        corrupt: () => [{ checkpoint: "dist", value: wrong }],
+        corrupt: ([first, ...rest]) => [{ ...first, value: wrong }, ...rest],
       },
     ],
   });
 }
+
+// 原寬直接使用原檔，因此 WebP 僅需較小級距。AVIF 封面則包含上限。
+function requiredVariants(plan) {
+  if (plan.animated || plan.width <= 480) return [];
+  const smaller = widths.filter((w) => w < plan.width);
+  const required = smaller.map((w) => "webp:" + w);
+  if (preferred(plan)[0] !== null) {
+    const coverWidths = new Set([...smaller, Math.min(plan.width, 1600)]);
+    for (const w of coverWidths) required.push("avif:" + w);
+  }
+  return required.sort();
+}
+
+law(
+  "thumbnails",
+  "每張靜態圖片都有各較小級距的 WebP，超過 480px 的靜態封面另有對應 AVIF，多幀動畫不產生靜態縮圖。",
+  [
+    still(481, "single.gif"),
+    ...images,
+    ...[480, 720, 721, 1600, 1601].map((w) => still(w, "cover.gif")),
+    { ...still(960, "cover.webp"), cover: undefined },
+    { ...still(481, "inline.gif"), cover: undefined },
+  ],
+  requiredVariants,
+  (out) => out.variants.map(({ format, width }) => format + ":" + width).sort(),
+  [],
+  decision + "README.md「寫文章」的縮圖級距涵蓋單幀 GIF，靜態封面另產生 AVIF。",
+);
 
 law(
   "original",
@@ -282,36 +329,8 @@ law(
   "cover",
   "每篇文章依指定封面、WebP、JPEG、其他格式選擇封面。",
   choices,
-  (p) => preferred(p).map((n) => (n ? "/blog/p/" + n : null)),
+  (p, slug) => preferred(p).map((n) => (n ? `/blog/${slug}/${n}` : null)),
   (out) => out.cover,
-  "/blog/p/cover.webp",
+  "/blog/p0/cover.webp",
   decision + "指定封面優先，其次為 WebP、JPG 和其他格式。",
-);
-
-// 原寬直接使用原檔，因此 WebP 僅需較小級距。AVIF 封面則包含上限。
-function requiredVariants(plan) {
-  if (plan.animated || plan.width <= 480) return [];
-  const smaller = widths.filter((w) => w < plan.width);
-  const required = smaller.map((w) => "webp:" + w);
-  if (preferred(plan)[0] !== null) {
-    const coverWidths = new Set([...smaller, Math.min(plan.width, 1600)]);
-    for (const w of coverWidths) required.push("avif:" + w);
-  }
-  return required.sort();
-}
-
-law(
-  "thumbnails",
-  "每張靜態圖片都有各較小級距的 WebP，超過 480px 的靜態封面另有對應 AVIF，多幀動畫不產生靜態縮圖。",
-  [
-    still(481, "single.gif"),
-    ...images,
-    ...[480, 720, 721, 1600, 1601].map((w) => still(w, "cover.gif")),
-    { ...still(960, "cover.webp"), cover: undefined },
-    { ...still(481, "inline.gif"), cover: undefined },
-  ],
-  requiredVariants,
-  (out) => out.variants.map(({ format, width }) => format + ":" + width).sort(),
-  [],
-  decision + "README.md「寫文章」的縮圖級距涵蓋單幀 GIF，靜態封面另產生 AVIF。",
 );

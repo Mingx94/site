@@ -21,8 +21,7 @@
  * 不檢查圖片、無效 YAML 或部署後的路由，這些需要不同的輸入與環境。
  */
 import { oracleProperty, differs, pass } from "@tanstack/oracles";
-import { vi } from "vitest";
-import { inBuildSandbox } from "./build-sandbox.js";
+import { buildSite, inBuildSandbox } from "./build-sandbox.js";
 
 const decision = "Decision by Michael Tsai (GitHub Mingx94), 2026-12-17: ";
 const limits = "有效純文字文章，檢查檔案和索引成員，不檢查版面與部署。";
@@ -69,7 +68,7 @@ function membership(posts) {
 }
 
 // 只將建置的檔案路徑指向暫存目錄，讓真正的建置只清理暫存輸出。
-async function build(posts, fs) {
+async function build(posts, fs, root) {
   fs.mkdirSync("posts", { recursive: true });
   for (const { slug, tags, draft } of posts) {
     const dir = "posts/" + slug;
@@ -80,8 +79,7 @@ async function build(posts, fs) {
       "---\n" + JSON.stringify(meta) + "\n---\ntext",
     );
   }
-  vi.resetModules();
-  await import("../build.js");
+  await buildSite(root);
   const read = (name) => fs.readFileSync("dist/" + name, "utf8");
   const files = (dir) =>
     fs.existsSync("dist/" + dir) ? fs.readdirSync("dist/" + dir).sort() : [];
@@ -113,12 +111,12 @@ async function build(posts, fs) {
 }
 
 async function run(posts, previous) {
-  return inBuildSandbox(async (local) => {
+  return inBuildSandbox(async (local, root) => {
     if (previous) {
-      await build(previous, local);
+      await build(previous, local, root);
       local.rmSync("posts", { recursive: true });
     }
-    return await build(posts, local);
+    return await build(posts, local, root);
   });
 }
 

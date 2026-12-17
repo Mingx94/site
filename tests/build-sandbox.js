@@ -1,38 +1,35 @@
-import { vi } from "vitest";
 import * as fs from "node:fs";
-import { join, dirname, basename, sep } from "node:path";
+import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+
+const run = promisify(execFile);
+
+// 從專案路徑執行原始腳本，讓 Oracles 能追蹤子程序並套用變異。
+// cwd 指向各案例的暫存目錄，避免建置覆蓋專案的 dist。
+export async function buildSite(root) {
+  await run(process.execPath, [resolve("build.js")], { cwd: root });
+}
 
 export async function inBuildSandbox(callback) {
-  const dir = fs.mkdtempSync(join(tmpdir(), "midtone-oracle-"));
-  // Sharp 直接開啟路徑，需與 node:fs 使用相同的暫存根目錄。
-  const inside = (path) =>
-    path.startsWith(dir + sep) ? path : join(dir, path);
+  const root = fs.mkdtempSync(join(tmpdir(), "midtone-oracle-"));
   const local = {};
   for (const key of [
     "readFileSync",
     "writeFileSync",
     "mkdirSync",
     "readdirSync",
-    "rmSync",
     "existsSync",
-  ])
-    local[key] = (path, ...args) => fs[key](inside(path), ...args);
-  local.cpSync = (from, to, options) =>
-    fs.cpSync(inside(from), inside(to), options);
+    "rmSync",
+  ]) {
+    local[key] = (path, ...args) => fs[key](join(root, path), ...args);
+  }
   try {
-    for (const name of ["templates", "public"])
-      fs.cpSync(name, join(dir, name), { recursive: true });
-    vi.doMock("node:fs", () => local);
-    vi.doMock("node:path", () => ({
-      dirname,
-      basename,
-      join: (...parts) => inside(join(...parts)),
-    }));
-    return await callback(local, dir);
+    for (const name of ["public", "templates"])
+      fs.cpSync(name, join(root, name), { recursive: true });
+    return await callback(local, root);
   } finally {
-    vi.doUnmock("node:path");
-    vi.doUnmock("node:fs");
-    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(root, { recursive: true, force: true });
   }
 }
