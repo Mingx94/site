@@ -215,6 +215,10 @@ async function prepareImage(dir, path, file, isCover) {
   }
   return { attrs, avif: avif.join(", ") };
 }
+function normalizeTags(tags) {
+  return [...new Set(tags.map((tag) => tag.toLowerCase()))];
+}
+
 async function loadPost(slug) {
   if (!validName(slug)) throw Error(`Invalid slug: ${slug}`);
   const dir = `posts/${slug}`;
@@ -289,7 +293,7 @@ async function loadPost(slug) {
     date,
     updated,
     description: description ?? excerpt,
-    tags: [...new Set(tags)],
+    tags: normalizeTags(tags),
     cover: preparedCover,
     coverAlt,
     body,

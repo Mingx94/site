@@ -10,7 +10,9 @@
     "dev": "npm run build && cf dev",
     "check": "npm run build && cf deploy --dry-run",
     "deploy": "npm run build && cf deploy",
-    "test": "node --test build.test.js"
+    "test": "node --test build.test.js",
+    "test:oracles": "oracle-gaps --package . --source build.js --seed 14317",
+    "lint:oracles": "eslint build.js \"tests/**/*oracle*.test.js\""
   },
   "dependencies": {
     "@shikijs/engine-oniguruma": "4.6.1",
@@ -22,8 +24,14 @@
     "yaml": "2.9.1"
   },
   "devDependencies": {
+    "@tanstack/eslint-plugin-oracles": "^0.0.1",
+    "@tanstack/oracles": "^0.0.7",
+    "@typescript-eslint/parser": "^8.76.0",
     "cf": "1.1.0",
     "esbuild": "0.28.2",
+    "eslint": "^9.39.5",
+    "fast-check": "^4.11.0",
+    "vitest": "^4.1.12",
     "wrangler": "4.173.1"
   },
   "overrides": {
