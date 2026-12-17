@@ -1,15 +1,32 @@
 import * as fs from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
+import sharp from "sharp";
 
-const run = promisify(execFile);
+// libvips 快取會讓 Windows 鎖住剛寫入的圖片，暫存目錄就刪不掉。
+sharp.cache(false);
 
-// 從專案路徑執行原始腳本，讓 Oracles 能追蹤子程序並套用變異。
-// cwd 指向各案例的暫存目錄，避免建置覆蓋專案的 dist。
-export async function buildSite(root) {
-  await run(process.execPath, [resolve("build.js")], { cwd: root });
+// 在同一個程序內建置，Oracles 直接對 build.js 套用變異。
+// 每次建置時才載入，載入失敗也會成為該次建置的錯誤，而不是測試檔無法執行。
+// root 指向各案例的暫存目錄，避免建置覆蓋專案的 dist。
+// 指定 locale 時，建置期間未指定語言的字串比較改用它，模擬預設語言不同的機器。
+export async function buildSite(root, locale) {
+  const { build } = await import("../build.js");
+  if (!locale) return build(root);
+  const { localeCompare } = String.prototype;
+  const { Collator } = Intl;
+  String.prototype.localeCompare = function (that, locales, options) {
+    return localeCompare.call(this, that, locales ?? locale, options);
+  };
+  Intl.Collator = function (locales, options) {
+    return new Collator(locales ?? locale, options);
+  };
+  try {
+    return await build(root);
+  } finally {
+    String.prototype.localeCompare = localeCompare;
+    Intl.Collator = Collator;
+  }
 }
 
 export async function inBuildSandbox(callback) {
@@ -26,8 +43,6 @@ export async function inBuildSandbox(callback) {
     local[key] = (path, ...args) => fs[key](join(root, path), ...args);
   }
   try {
-    for (const name of ["public", "templates"])
-      fs.cpSync(name, join(root, name), { recursive: true });
     return await callback(local, root);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

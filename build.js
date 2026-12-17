@@ -6,7 +6,8 @@ import {
   cpSync,
   rmSync,
 } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { transformSync } from "esbuild";
 import sharp from "sharp";
 import { parse } from "yaml";
@@ -51,7 +52,7 @@ const languages = new Map();
 async function loadLanguage(key) {
   const name = aliases.get(key) ?? key;
   if (!supported.has(name) || languages.has(key)) return;
-  const { default: grammars } = await import(`@shikijs/langs/${name}`);
+  const { default: grammars } = await import(/* @vite-ignore */ `@shikijs/langs/${name}`);
   const language = grammars.at(-1);
   if (!language.displayName) return;
   highlighter.loadLanguageSync(...grammars);
@@ -102,9 +103,12 @@ md.renderer.rules.fence = renderCode;
 md.renderer.rules.code_block = renderCode;
 
 const read = (file) => readFileSync(file, "utf8");
+// 模板和靜態檔跟著程式走，文章和輸出在呼叫端指定的目錄。
+const here = dirname(fileURLToPath(import.meta.url));
+const own = (file) => read(join(here, file));
 // Inline the small, static assets once per page to avoid blocking network trips.
 function minify(file, loader) {
-  return transformSync(read("public/" + file), {
+  return transformSync(own("public/" + file), {
     loader,
     minify: true,
     target: "es2020",
@@ -115,13 +119,13 @@ const articleStyles = minify("article.css", "css");
 const themeScript = minify("theme.js", "js");
 const articleScript = minify("article.js", "js");
 
-function write(file, data) {
-  const path = join("dist", file);
+function write(root, file, data) {
+  const path = join(root, "dist", file);
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, data);
 }
 function template(name, values) {
-  return read(`templates/${name}.html`).replace(/\{\{(\w+)\}\}/g, (_, key) => {
+  return own(`templates/${name}.html`).replace(/\{\{(\w+)\}\}/g, (_, key) => {
     if (!Object.hasOwn(values, key)) throw Error(`Missing ${name}.${key}`);
     return values[key];
   });
@@ -148,7 +152,7 @@ function headingId(text, used) {
 }
 
 const reservedIds = [
-  ...(read("templates/base.html") + read("templates/post.html")).matchAll(
+  ...(own("templates/base.html") + own("templates/post.html")).matchAll(
     /\bid="([^"]+)"/g,
   ),
 ].map((m) => m[1]);
@@ -174,14 +178,13 @@ md.renderer.rules.heading_open = renderHeading;
 
 const sizes =
   "(max-width: 420px) calc(100vw - 32px), (max-width: 720px) calc(100vw - 44px), min(45rem, calc(100vw - 64px))";
-async function prepareImage(dir, path, file, isCover) {
+async function prepareImage(dir, folder, path, file, isCover) {
   const input = join(dir, file);
   const meta = await sharp(input).metadata();
   const { width, height } = meta.autoOrient;
   const src = path + "/" + encodeURIComponent(file);
   const variants = [];
   const avif = [];
-  const folder = join("dist/blog", basename(dir));
   mkdirSync(folder, { recursive: true });
   cpSync(input, join(folder, file));
   // Keep animated originals intact. Never enlarge smaller images.
@@ -241,9 +244,10 @@ function postDescription(description, paragraph) {
   return paragraph;
 }
 
-async function loadPost(slug) {
+async function loadPost(root, slug) {
   if (!validName(slug)) throw Error(`Invalid slug: ${slug}`);
-  const dir = `posts/${slug}`;
+  const dir = join(root, "posts", slug);
+  const folder = join(root, "dist/blog", slug);
   const source = read(dir + "/index.md").replaceAll("\r\n", "\n");
   const match = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(source);
   if (!match) throw Error(`Missing YAML front matter in ${dir}`);
@@ -280,7 +284,7 @@ async function loadPost(slug) {
     const file = decodeURIComponent(name.replace(/^\.\//, ""));
     if (!images.includes(file)) throw Error(`Missing image: ${dir}/${file}`);
     if (!prepared.has(file))
-      prepared.set(file, await prepareImage(dir, path, file, isCover));
+      prepared.set(file, await prepareImage(dir, folder, path, file, isCover));
     return prepared.get(file);
   }
   const coverName = selectCover(cover, images);
@@ -321,19 +325,11 @@ async function loadPost(slug) {
     source,
   };
 }
-rmSync("dist", { recursive: true, force: true });
-cpSync("public", "dist", { recursive: true });
-const posts = [];
-for (const entry of readdirSync("posts", { withFileTypes: true })) {
-  if (!entry.isDirectory()) continue;
-  const post = await loadPost(entry.name);
-  if (post) posts.push(post);
-}
-posts.sort(
-  (a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug),
-);
-const urls = [];
-function page(path, name, content, desc = description, post) {
+// 日期新到舊，同日依 slug 碼位（UTF-8 位元組順序），不受建置機器語言影響。
+const newestFirst = (a, b) =>
+  (a.date < b.date) - (a.date > b.date) ||
+  Buffer.compare(Buffer.from(a.slug), Buffer.from(b.slug));
+function page(site, path, name, content, desc = description, post) {
   const canonical = origin + path;
   const image = origin + (post?.cover?.attrs.src || "/og.jpg");
   const active = 'aria-current="page" class="active"';
@@ -374,9 +370,9 @@ function page(path, name, content, desc = description, post) {
     navblog: path.startsWith("/blog") ? active : "",
     navabout: path === "/about" ? active : "",
   });
-  write(path === "/" ? "index.html" : decodeURIComponent(path) + ".html", html);
+  write(site.root, path === "/" ? "index.html" : decodeURIComponent(path) + ".html", html);
   if (!missing)
-    urls.push(
+    site.urls.push(
       `<url><loc>${canonical}</loc>${post ? `<lastmod>${post.updated || post.date}</lastmod>` : ""}</url>`,
     );
 }
@@ -422,98 +418,131 @@ function timeline(list, home = false) {
   });
   return items.length ? lead + `<div class="timeline">${items.join("")}</div>` : lead;
 }
-page(
-  "/",
-  title,
-  template("home", {
-    socials: [...socials, '<a href="/rss.xml">RSS</a>'].join(""),
-    timeline: timeline(posts.slice(0, 5), true),
-  }),
-);
-page(
-  "/about",
-  `關於 | ${siteName}`,
-  template("about", { socials: socials.join("、") }),
-  `關於 Michael Tsai — 前端工程師，${siteName} 部落格的作者。`,
-);
-page("/404", `404 — 找不到頁面 | ${siteName}`, template("404", {}));
-page(
-  "/blog",
-  `文章 | ${siteName}`,
-  `<section class="writing"><h1 class="section-label">文章 · ${posts.length} 篇</h1>${timeline(posts)}</section>`,
-);
-const tags = [...new Set(posts.flatMap((p) => p.tags))].sort();
-const links = tags.map((t) => {
-  const list = posts.filter((p) => p.tags.includes(t));
-  page(
-    tagPath(t),
-    `#${t} | ${siteName}`,
-    `<section class="tag-archive"><nav class="crumbs"><a href="/tags">標籤</a> / #${t}</nav><h1 class="section-label">#${t} · ${list.length} 篇文章</h1>${timeline(list)}</section>`,
-  );
-  return `<li><a href="${tagPath(t)}"><span class="name">${t}</span><span class="count">${list.length}</span></a></li>`;
-});
-page(
-  "/tags",
-  `標籤 | ${siteName}`,
-  `<section class="tags-index"><h1 class="section-label">標籤 · ${tags.length}</h1><ul class="tag-run">${links.join("")}</ul></section>`,
-);
 function neighbor(p, dir, label) {
   return p
     ? `<a rel="${dir}" href="${p.path}"><small>${label}</small>${esc(p.title)}</a>`
     : "";
 }
-for (const [i, p] of posts.entries()) {
-  const url = origin + p.path;
-  write("blog/" + p.slug + ".md", p.source);
-  const words =
-    p.body.replace(/<[^>]*>/g, " ").match(/\p{Script=Han}|[a-z0-9]+/giu) ?? [];
-  const content = template("post", {
-    body: p.body,
-    title: esc(p.title),
-    date: p.date,
-    url,
-    encoded: encodeURIComponent(url),
-    tweet: esc(encodeURIComponent(p.title)),
-    byline: new Date(p.date).toLocaleDateString("zh-TW", {
-      dateStyle: "long",
-      timeZone: "Asia/Taipei",
-    }),
-    minutes: Math.ceil(words.length / 350) || 1,
-    cover: p.cover
-      ? `<figure>${coverPicture(p)}</figure>`
-      : "<hr>",
-    tags: p.tags.length
-      ? `<div class="topics">${p.tags.map((t) => `<a rel="tag" href="${tagPath(t)}">${t}</a>`).join('<span aria-hidden="true">·</span>')}</div>`
-      : "",
-    updated: p.updated && p.updated !== p.date
-      ? ` · <time datetime="${p.updated}">更新於 ${p.updated}</time>`
-      : "",
-    pager:
-      posts.length > 1
-        ? `<nav class="neighbors" aria-label="相鄰文章">${neighbor(posts[i + 1], "prev", "上一篇")}${neighbor(posts[i - 1], "next", "下一篇")}</nav>`
-        : "",
-  });
-  page(p.path, `${p.title} | ${siteName}`, content, p.description, p);
+function tags(posts) {
+  return [...new Set(posts.flatMap((p) => p.tags))].sort();
 }
-write(
-  "sitemap.xml",
-  `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join("\n")}</urlset>`,
-);
-write(
-  "llms.txt",
-  `# ${title}\n\n> ${description}\n\n## Blog posts\n\n` +
-    posts
-      .map((p) => `- [${p.title}](${origin}${p.path}.md): ${p.description}`)
-      .join("\n"),
-);
-const items = posts.map(
-  (p) =>
-    `<item><title>${esc(p.title)}</title><description>${esc(p.description)}</description><link>${origin}${p.path}</link><guid>${origin}${p.path}/</guid><pubDate>${new Date(p.date).toUTCString()}</pubDate></item>`,
-);
-write(
-  "rss.xml",
-  `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>${title}</title><link>${origin}</link><description>${description}</description><language>zh-tw</language>${items.join("\n")}</channel></rss>`,
-);
-console.log(
-  `Built ${posts.length} posts, ${tags.length} tags, ${urls.length} pages.`,
-);
+function items(posts) {
+  return posts.map(
+    (p) =>
+      `<item><title>${esc(p.title)}</title><description>${esc(p.description)}</description><link>${origin}${p.path}</link><guid>${origin}${p.path}/</guid><pubDate>${new Date(p.date).toUTCString()}</pubDate></item>`,
+  );
+}
+
+// 建置 root 下的 posts 到 root/dist，回傳文章、標籤和頁面數量。
+export async function build(root = ".") {
+  rmSync(join(root, "dist"), { recursive: true, force: true });
+  cpSync(join(here, "public"), join(root, "dist"), { recursive: true });
+  const posts = [];
+  for (const entry of readdirSync(join(root, "posts"), { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const post = await loadPost(root, entry.name);
+    if (post) posts.push(post);
+  }
+  posts.sort(newestFirst);
+  const urls = [];
+  const site = { root, urls };
+  page(
+    site,
+    "/",
+    title,
+    template("home", {
+      socials: [...socials, '<a href="/rss.xml">RSS</a>'].join(""),
+      timeline: timeline(posts.slice(0, 5), true),
+    }),
+  );
+  page(
+    site,
+    "/about",
+    `關於 | ${siteName}`,
+    template("about", { socials: socials.join("、") }),
+    `關於 Michael Tsai — 前端工程師，${siteName} 部落格的作者。`,
+  );
+  page(site, "/404", `404 — 找不到頁面 | ${siteName}`, template("404", {}));
+  page(
+    site,
+    "/blog",
+    `文章 | ${siteName}`,
+    `<section class="writing"><h1 class="section-label">文章 · ${posts.length} 篇</h1>${timeline(posts)}</section>`,
+  );
+  const names = tags(posts);
+  const links = names.map((t) => {
+    const list = posts.filter((p) => p.tags.includes(t));
+    page(
+      site,
+      tagPath(t),
+      `#${t} | ${siteName}`,
+      `<section class="tag-archive"><nav class="crumbs"><a href="/tags">標籤</a> / #${t}</nav><h1 class="section-label">#${t} · ${list.length} 篇文章</h1>${timeline(list)}</section>`,
+    );
+    return `<li><a href="${tagPath(t)}"><span class="name">${t}</span><span class="count">${list.length}</span></a></li>`;
+  });
+  page(
+    site,
+    "/tags",
+    `標籤 | ${siteName}`,
+    `<section class="tags-index"><h1 class="section-label">標籤 · ${names.length}</h1><ul class="tag-run">${links.join("")}</ul></section>`,
+  );
+  for (const [i, p] of posts.entries()) {
+    const url = origin + p.path;
+    write(root, "blog/" + p.slug + ".md", p.source);
+    const words =
+      p.body.replace(/<[^>]*>/g, " ").match(/\p{Script=Han}|[a-z0-9]+/giu) ?? [];
+    const content = template("post", {
+      body: p.body,
+      title: esc(p.title),
+      date: p.date,
+      url,
+      encoded: encodeURIComponent(url),
+      tweet: esc(encodeURIComponent(p.title)),
+      byline: new Date(p.date).toLocaleDateString("zh-TW", {
+        dateStyle: "long",
+        timeZone: "Asia/Taipei",
+      }),
+      minutes: Math.ceil(words.length / 350) || 1,
+      cover: p.cover
+        ? `<figure>${coverPicture(p)}</figure>`
+        : "<hr>",
+      tags: p.tags.length
+        ? `<div class="topics">${p.tags.map((t) => `<a rel="tag" href="${tagPath(t)}">${t}</a>`).join('<span aria-hidden="true">·</span>')}</div>`
+        : "",
+      updated: p.updated && p.updated !== p.date
+        ? ` · <time datetime="${p.updated}">更新於 ${p.updated}</time>`
+        : "",
+      pager:
+        posts.length > 1
+          ? `<nav class="neighbors" aria-label="相鄰文章">${neighbor(posts[i + 1], "prev", "上一篇")}${neighbor(posts[i - 1], "next", "下一篇")}</nav>`
+          : "",
+    });
+    page(site, p.path, `${p.title} | ${siteName}`, content, p.description, p);
+  }
+  write(
+    root,
+    "sitemap.xml",
+    `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join("\n")}</urlset>`,
+  );
+  write(
+    root,
+    "llms.txt",
+    `# ${title}\n\n> ${description}\n\n## Blog posts\n\n` +
+      posts
+        .map((p) => `- [${p.title}](${origin}${p.path}.md): ${p.description}`)
+        .join("\n"),
+  );
+  write(
+    root,
+    "rss.xml",
+    `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>${title}</title><link>${origin}</link><description>${description}</description><language>zh-tw</language>${items(posts).join("\n")}</channel></rss>`,
+  );
+  return { posts: posts.length, tags: names.length, pages: urls.length };
+}
+
+if (resolve(process.argv[1] ?? "") === fileURLToPath(import.meta.url)) {
+  const built = await build();
+  console.log(
+    `Built ${built.posts} posts, ${built.tags} tags, ${built.pages} pages.`,
+  );
+}

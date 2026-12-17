@@ -1,12 +1,12 @@
 /**
- * node build.js 完成時，文章的程式碼區塊依語言上色，讀者仍能複製原文。
+ * build(root) 完成時，文章的程式碼區塊依語言上色，讀者仍能複製原文。
  * 本檔檢查 build.js 的 loadLanguage、languageKey、renderCode 和 highlight。
  *
- * node build.js // → c++、c\+\+、c&#43;&#43; 都顯示 C++ 並上色
- *               // → 未標語言、unknown-lang 和 es-tag-html 顯示純文字
- *               // → 空白行、縮排和行尾換行完整保留
- *               // → <script> 是文字
- *               // → 多種語言混用也能建置
+ * build(root) // → c++、c\+\+、c&#43;&#43; 都顯示 C++ 並上色
+ *             // → 未標語言、unknown-lang 和 es-tag-html 顯示純文字
+ *             // → 空白行、縮排和行尾換行完整保留
+ *             // → <script> 是文字
+ *             // → 多種語言混用也能建置
  *
  * 只比對原始標記會把同一種 C++ 拆成三種語言。README.md「寫文章」
  * 規定「程式碼區塊由 Shiki 在建置時上色」及「Markdown 不執行 HTML」。

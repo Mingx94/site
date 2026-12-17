@@ -12,6 +12,9 @@ import {
 } from "node:fs";
 import { spawnSync } from "node:child_process";
 
+// libvips 快取會讓 Windows 鎖住讀過的圖片，重建時就刪不掉 dist。
+sharp.cache(false);
+
 test("build from local posts only", async (t) => {
   const cwd = mkdtempSync("./.test-");
   t.after(() => rmSync(cwd, { recursive: true, force: true }));

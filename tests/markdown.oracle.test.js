@@ -1,13 +1,13 @@
 /**
- * node build.js 完成時，文章中的標題能獨立定位，摘要保留完整字元。
+ * build(root) 完成時，文章中的標題能獨立定位，摘要保留完整字元。
  * 本檔檢查 renderHeading、headingId、reservedIds、plainText 和 postDescription 的公開輸出。
  *
- * node build.js // → 每個標題都有頁內唯一的 ID
- *               // → 每個段落連結指回該標題
- *               // → 連結、連結、連結依序使用 連結、連結-2、連結-3
- *               // → 指定 description 時原樣採用
- *               // → 第 120 個字是 👩‍💻 時，整個保留
- *               // → A & B 的錨點輸出 aria-label="段落連結：A &amp; B"
+ * build(root) // → 每個標題都有頁內唯一的 ID
+ *             // → 每個段落連結指回該標題
+ *             // → 連結、連結、連結依序使用 連結、連結-2、連結-3
+ *             // → 指定 description 時原樣採用
+ *             // → 第 120 個字是 👩‍💻 時，整個保留
+ *             // → A & B 的錨點輸出 aria-label="段落連結：A &amp; B"
  *
  * README.md「寫文章」和 build.test.js 的 Main、連結案例要求同名標題
  * 依序編號。每個標題都要避開已用的 ID，包含模板預留的名稱。

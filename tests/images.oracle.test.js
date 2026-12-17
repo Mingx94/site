@@ -1,13 +1,13 @@
 /**
- * node build.js 完成後，selectCover 選定的封面、prepareImage 產生的圖片和文章頁必須一致。
+ * build(root) 完成後，selectCover 選定的封面、prepareImage 產生的圖片和文章頁必須一致。
  * 作者指定的封面優先，未指定時 WebP 優先於 JPEG，其次才是其他格式。
  *
- * node build.js // → 引用的原檔逐位元保留
- *               // → 480px 的圖片不放大
- *               // → 旋轉後寬 721px 的圖在 HTML 標示 721px
- *               // → 動畫仍可播放
- *               // → 481px 的單幀 GIF 封面有 480px WebP 和 480、481px AVIF
- *               // → cover.webp 優先於 cover.jpg，除非另有指定
+ * build(root) // → 引用的原檔逐位元保留
+ *             // → 480px 的圖片不放大
+ *             // → 旋轉後寬 721px 的圖在 HTML 標示 721px
+ *             // → 動畫仍可播放
+ *             // → 481px 的單幀 GIF 封面有 480px WebP 和 480、481px AVIF
+ *             // → cover.webp 優先於 cover.jpg，除非另有指定
  *
  * 只有 32px 寬的直式原圖旋轉後可能需要 720px 的縮圖。
  * README.md「寫文章」要求保留每張引用的原圖，任何縮圖都不能
