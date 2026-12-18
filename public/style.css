@@ -11,10 +11,12 @@
     var(--tc), monospace;
 
   --column: 42rem;
-  --container: 58rem;
+  --container: 60rem;
 
-  /* 3-step body type scale */
+  /* Body & Editorial type scale */
+  --text-featured: 1.625rem;
   --text-heading: 1.375rem;
+  --text-index: 1.2rem;
   --text-body: 1.0625rem;
   --text-sm: 0.875rem;
 
@@ -235,7 +237,6 @@ body > :is(header, footer) a:is(:hover, [aria-current]),
 
 [data-theme-toggle] {
   color: var(--muted);
-  font-size: var(--text-body);
   inline-size: 36px;
   block-size: 36px;
   border-radius: 50%;
@@ -250,12 +251,25 @@ body > :is(header, footer) a:is(:hover, [aria-current]),
   background: var(--accent-soft);
 }
 
-[data-theme-toggle]:before {
-  content: "☾";
+[data-theme-toggle] .icon-sun {
+  display: none;
 }
 
-[data-theme="dark"] [data-theme-toggle]:before {
-  content: "☀";
+[data-theme="dark"] [data-theme-toggle] .icon-moon {
+  display: none;
+}
+
+[data-theme="dark"] [data-theme-toggle] .icon-sun {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) [data-theme-toggle] .icon-moon {
+    display: none;
+  }
+  :root:not([data-theme]) [data-theme-toggle] .icon-sun {
+    display: block;
+  }
 }
 
 /* Footer */
@@ -305,32 +319,36 @@ body > footer nav span {
   }
 }
 
-/* Editorial Masthead (compact opener, content immediately visible) */
+/* Editorial Masthead (asymmetric 2-column opener, content immediately visible) */
 .masthead {
-  margin-block-end: 40px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 24px 40px;
+  align-items: end;
+  margin-block-end: 48px;
 }
 
 .masthead h1 {
-  font-size: clamp(2rem, 4.5vw, 2.875rem);
-  font-weight: 700;
-  line-height: 1.18;
-  letter-spacing: -0.035em;
+  font-size: clamp(2.25rem, 4.8vw, 3.35rem);
+  font-weight: 760;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
   color: var(--ink);
-  margin-block-end: 12px;
+  text-wrap: balance;
 }
 
 .masthead-meta {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px 24px;
+  flex-direction: column;
+  gap: 12px;
+  padding-block-end: 4px;
 }
 
 .masthead p {
   font-size: var(--text-body);
+  line-height: 1.68;
   color: var(--muted);
-  max-width: 54ch;
+  max-width: 36ch;
 }
 
 .masthead nav {
@@ -349,7 +367,9 @@ body > footer nav span {
 
 @media (max-width: 720px) {
   .masthead {
-    margin-block-end: 32px;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin-block-end: 36px;
   }
 }
 
@@ -371,6 +391,9 @@ body > footer nav span {
 
 .writing-heading .section-label {
   margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 650;
+  letter-spacing: 0.01em;
 }
 
 .writing-heading a {
@@ -432,21 +455,22 @@ body > footer nav span {
 
 .featured:hover {
   border-color: var(--accent);
+  transform: translateY(-2px);
 }
 
 .featured time {
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: 550;
   font-variant-numeric: tabular-nums;
   color: var(--accent);
   margin-block-end: 8px;
 }
 
 .featured h3 {
-  font-size: var(--text-heading);
-  font-weight: 700;
-  line-height: 1.35;
-  letter-spacing: -0.02em;
+  font-size: var(--text-featured);
+  font-weight: 720;
+  line-height: 1.28;
+  letter-spacing: -0.025em;
   color: var(--ink);
   margin-block-end: 10px;
 }
@@ -511,17 +535,26 @@ body > footer nav span {
 
 .timeline a {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr);
+  grid-template-columns: 112px minmax(0, 1fr) auto;
   gap: 24px;
-  padding-block: 22px;
+  padding-block: 24px;
   border-block-end: var(--line);
   align-items: baseline;
   overflow-wrap: anywhere;
   transition: border-color 0.18s var(--ease);
 }
 
+.timeline a::after {
+  content: "→";
+  font-size: var(--text-sm);
+  color: var(--faint);
+  transition:
+    transform 0.2s var(--ease),
+    color 0.18s var(--ease);
+}
+
 .timeline span {
-  color: var(--muted);
+  color: var(--faint);
 }
 
 .timeline time {
@@ -531,9 +564,9 @@ body > footer nav span {
 }
 
 .timeline :is(h2, h3) {
-  font-size: var(--text-heading);
-  font-weight: 600;
-  line-height: 1.4;
+  font-size: var(--text-index);
+  font-weight: 650;
+  line-height: 1.38;
   letter-spacing: -0.015em;
   color: var(--ink);
   text-wrap: balance;
@@ -542,7 +575,7 @@ body > footer nav span {
 
 .timeline p {
   margin-block-start: 6px;
-  max-width: 60ch;
+  max-width: 56ch;
   overflow: hidden;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -560,10 +593,18 @@ body > footer nav span {
   color: var(--ink);
 }
 
+.timeline a:hover::after {
+  color: var(--accent);
+  transform: translateX(3px);
+}
+
 @media (max-width: 640px) {
   .timeline a {
     display: block;
-    padding-block: 18px;
+    padding-block: 20px;
+  }
+  .timeline a::after {
+    display: none;
   }
   .timeline span {
     display: block;
