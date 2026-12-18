@@ -8,15 +8,15 @@
 .story header {
   padding-block-end: 20px;
   margin-block-end: 28px;
-  border-block-end: 1px solid var(--ink);
+  border-block-end: 1.5px solid var(--accent);
 }
 
 .story header h1 {
-  font: 740 var(--headline)/1.22 var(--serif);
-  letter-spacing: -0.03em;
+  font: 900 var(--headline)/1.2 var(--serif);
+  letter-spacing: -0.025em;
   text-wrap: balance;
   overflow-wrap: break-word;
-  color: var(--ink);
+  color: var(--accent);
 }
 
 .story header p {
@@ -63,26 +63,30 @@
 
 .story > figure {
   position: relative;
-  margin-block-end: 36px;
+  margin-block-end: 40px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--card-shadow);
+  transform: rotate(-0.8deg);
 }
 
 .story > figure::after {
   content: "";
   position: absolute;
-  inset: 12px;
-  z-index: 2;
-  pointer-events: none;
-  --vf-c: var(--ink);
-  opacity: 0.75;
-  background:
-    linear-gradient(var(--vf-c), var(--vf-c)) top left / 16px 1.5px no-repeat,
-    linear-gradient(var(--vf-c), var(--vf-c)) top left / 1.5px 16px no-repeat,
-    linear-gradient(var(--vf-c), var(--vf-c)) top right / 16px 1.5px no-repeat,
-    linear-gradient(var(--vf-c), var(--vf-c)) top right / 1.5px 16px no-repeat,
-    linear-gradient(var(--vf-c), var(--vf-c)) bottom left / 16px 1.5px no-repeat,
-    linear-gradient(var(--vf-c), var(--vf-c)) bottom left / 1.5px 16px no-repeat,
-    linear-gradient(var(--vf-c), var(--vf-c)) bottom right / 16px 1.5px no-repeat,
-    linear-gradient(var(--vf-c), var(--vf-c)) bottom right / 1.5px 16px no-repeat;
+  top: -5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  z-index: 3;
+}
+
+.story > figure img {
+  border: 1px solid var(--accent);
+  border-radius: 0;
 }
 
 .story :is(img, video) {
@@ -198,8 +202,8 @@
 }
 
 .story footer :is(a, button):is(:hover, :focus-visible, [data-copied="true"]) {
-  background: var(--ink);
-  border-color: var(--ink);
+  background: var(--accent);
+  border-color: var(--accent);
   color: var(--surface);
 }
 
@@ -294,14 +298,14 @@
   font-family: var(--serif);
   scroll-margin-block-start: 2rem;
   line-height: 1.4;
-  font-weight: 700;
+  font-weight: 800;
   text-wrap: balance;
-  color: var(--ink);
+  color: var(--accent);
 }
 
 #article-content h2 {
   padding-block-end: 8px;
-  border-block-end: var(--line);
+  border-block-end: 1px solid var(--hairline);
 }
 
 #article-content :is(h1, h2) {

@@ -1,4 +1,4 @@
-/* Midtone — Graphite Mono (High-Contrast Monochrome & Signal Red) */
+/* Midtone — Optical Specimen Archive (Silver-Sage & Oxidized Burgundy) */
 :root {
   --tc:
     "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", "Noto Sans CJK TC",
@@ -13,28 +13,27 @@
     var(--tc), monospace;
 
   --column: 42rem;
-  --container: 52rem;
+  --container: 60rem;
 
   /* Body & Editorial type scale */
-  --text-featured: 1.7rem;
+  --text-featured: 1.65rem;
   --text-heading: 1.375rem;
   --text-index: 1.24rem;
   --text-body: 1.0625rem;
   --text-sm: 0.875rem;
 
-  /* Graphite Mono (Light) */
-  --canvas: #fafafa;
-  --surface: #ffffff;
-  --surface-subtle: #f0f0f0;
-  --ink: #0f0f0f;
-  --muted: #525252;
-  --faint: #787878;
-  --hairline: #dfdfdf;
-  --accent: #c8281c;
-  --accent-soft: rgba(200, 40, 28, 0.08);
-  --highlight: rgba(200, 40, 28, 0.16);
-  --grid-color: rgba(15, 15, 15, 0.045);
-  --card-shadow: none;
+  /* Specimen Archive (Light) */
+  --canvas: #eceee8;
+  --surface: #faf9f5;
+  --surface-subtle: #f4f1ea;
+  --ink: #24191e;
+  --muted: #5a464f;
+  --faint: #6b4b57;
+  --hairline: #c9c3ba;
+  --accent: #4a192c;
+  --accent-soft: rgba(74, 25, 44, 0.08);
+  --highlight: rgba(74, 25, 44, 0.16);
+  --card-shadow: 0 18px 40px rgba(74, 25, 44, 0.09);
   --radius: 2px;
   --line: 1px solid var(--hairline);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -47,35 +46,33 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --canvas: #0a0a0a;
-  --surface: #121212;
-  --surface-subtle: #1c1c1c;
-  --ink: #f3f3f3;
-  --muted: #a0a0a0;
-  --faint: #707070;
-  --hairline: #282828;
-  --accent: #ff5b4f;
-  --accent-soft: rgba(255, 91, 79, 0.14);
-  --highlight: rgba(255, 91, 79, 0.22);
-  --grid-color: rgba(243, 243, 243, 0.045);
-  --card-shadow: none;
+  --canvas: #151013;
+  --surface: #1f171b;
+  --surface-subtle: #291e23;
+  --ink: #f0ebe6;
+  --muted: #b8a6ad;
+  --faint: #8e7a82;
+  --hairline: #3d2c33;
+  --accent: #e091a8;
+  --accent-soft: rgba(224, 145, 168, 0.14);
+  --highlight: rgba(224, 145, 168, 0.22);
+  --card-shadow: 0 20px 44px rgba(0, 0, 0, 0.45);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --canvas: #0a0a0a;
-    --surface: #121212;
-    --surface-subtle: #1c1c1c;
-    --ink: #f3f3f3;
-    --muted: #a0a0a0;
-    --faint: #707070;
-    --hairline: #282828;
-    --accent: #ff5b4f;
-    --accent-soft: rgba(255, 91, 79, 0.14);
-    --highlight: rgba(255, 91, 79, 0.22);
-    --grid-color: rgba(243, 243, 243, 0.045);
-    --card-shadow: none;
+    --canvas: #151013;
+    --surface: #1f171b;
+    --surface-subtle: #291e23;
+    --ink: #f0ebe6;
+    --muted: #b8a6ad;
+    --faint: #8e7a82;
+    --hairline: #3d2c33;
+    --accent: #e091a8;
+    --accent-soft: rgba(224, 145, 168, 0.14);
+    --highlight: rgba(224, 145, 168, 0.22);
+    --card-shadow: 0 20px 44px rgba(0, 0, 0, 0.45);
   }
 }
 
@@ -168,11 +165,7 @@ body {
   font: var(--text-body)/1.75 var(--sans);
   line-break: strict;
   color: var(--ink);
-  background-color: var(--canvas);
-  background-image:
-    linear-gradient(to right, var(--grid-color) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-color) 1px, transparent 1px);
-  background-size: 32px 32px;
+  background: var(--canvas);
 }
 
 .theme-ready body {
@@ -197,17 +190,17 @@ body > :is(header, footer),
 }
 
 body > header {
-  padding-block-end: 18px;
-  margin-block-end: 44px;
-  border-block-end: 1px solid var(--ink);
+  padding-block-end: 16px;
+  margin-block-end: 42px;
+  border-block-end: 1.5px solid var(--accent);
   gap: 24px;
 }
 
 .wordmark {
   gap: 10px;
-  font: 760 1.4rem/1.2 var(--serif);
-  letter-spacing: -0.03em;
-  color: var(--ink);
+  font: 900 1.5rem/1.2 var(--serif);
+  letter-spacing: 0.04em;
+  color: var(--accent);
 }
 
 .wordmark svg {
@@ -287,10 +280,10 @@ body > footer {
   font-family: var(--mono);
   font-size: 0.75rem;
   gap: 16px;
-  margin-block-start: 64px;
-  padding-block-start: 18px;
-  border-block-start: 1px solid var(--ink);
-  color: var(--muted);
+  margin-block-start: 72px;
+  padding-block-start: 16px;
+  border-block-start: 1.5px solid var(--accent);
+  color: var(--faint);
   font-variant-numeric: tabular-nums;
 }
 
@@ -330,45 +323,47 @@ body > footer nav span {
   }
 }
 
-/* Editorial Masthead (single-column opener with serif display & viewfinder metadata) */
+/* Specimen Masthead (asymmetric museum archive opener) */
 .masthead {
-  padding-block: 18px 28px;
-  margin-block-end: 44px;
-  border-block-end: var(--line);
+  padding-block: 8px 18px;
+  margin-block-end: 40px;
+  margin-inline-start: 4%;
+  max-inline-size: 40rem;
 }
 
 .masthead h1 {
   font-family: var(--serif);
-  font-size: clamp(2.25rem, 5vw, 3.4rem);
-  font-weight: 760;
-  line-height: 1.12;
-  letter-spacing: -0.035em;
-  color: var(--ink);
-  margin-block-end: 16px;
+  font-size: clamp(2.4rem, 5.4vw, 3.8rem);
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: var(--accent);
+  margin-block-end: 14px;
 }
 
 .masthead-meta {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px 24px;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .masthead p {
+  font-family: var(--serif);
+  font-style: italic;
   font-size: var(--text-body);
-  line-height: 1.7;
-  color: var(--muted);
+  line-height: 1.68;
+  color: var(--faint);
   max-width: 48ch;
 }
 
 .masthead nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
-  font-size: var(--text-sm);
+  gap: 18px;
+  font-family: var(--mono);
+  font-size: 0.75rem;
   font-weight: 600;
-  color: var(--ink);
+  color: var(--accent);
 }
 
 .masthead nav a {
@@ -377,42 +372,45 @@ body > footer nav span {
 }
 
 .masthead nav a:hover {
-  color: var(--accent);
   border-block-end-color: var(--accent);
 }
 
 @media (max-width: 720px) {
   .masthead {
+    margin-inline-start: 0;
     margin-block-end: 32px;
   }
 }
 
 /* Section Headers */
 .section-label {
+  font-family: var(--serif);
   font-size: var(--text-heading);
   font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--ink);
+  letter-spacing: 0.01em;
+  color: var(--accent);
   margin-block-end: 24px;
   font-variant-numeric: tabular-nums;
 }
 
 .writing-heading {
   padding-block-end: 10px;
-  margin-block-end: 24px;
-  border-block-end: 1px solid var(--ink);
+  margin-block-end: 28px;
+  border-block-end: 1px solid var(--accent);
 }
 
 .writing-heading .section-label {
   margin: 0;
-  font-size: 0.8125rem;
+  font-family: var(--mono);
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.08em;
 }
 
 .writing-heading a {
-  font-size: var(--text-sm);
-  font-weight: 500;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-weight: 600;
   color: var(--accent);
 }
 
@@ -421,23 +419,41 @@ body > footer nav span {
   text-underline-offset: 4px;
 }
 
-/* Featured Article (Sharp Frame) */
+/* Featured Article (Pinned Museum Specimen Plate) */
 .featured {
   position: relative;
   background: var(--surface);
-  border: var(--line);
-  border-radius: var(--radius);
+  border: 1px solid var(--hairline);
+  border-radius: 0;
+  padding: 20px;
   box-shadow: var(--card-shadow);
-  overflow: hidden;
+  transform: rotate(-1.3deg);
+  max-inline-size: 52rem;
+  overflow: visible;
   transition:
-    border-color 0.2s var(--ease),
-    transform 0.2s var(--ease);
+    border-color 0.22s var(--ease),
+    transform 0.26s var(--ease);
+}
+
+/* Burgundy specimen pin */
+.featured::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  z-index: 4;
 }
 
 .featured--with-cover {
   display: grid;
   grid-template-columns: 1.15fr 1fr;
-  align-items: stretch;
+  gap: 24px;
+  align-items: center;
 }
 
 .featured-media {
@@ -445,37 +461,8 @@ body > footer nav span {
   display: block;
   overflow: hidden;
   background: var(--surface-subtle);
-  aspect-ratio: 16 / 10;
-  border-inline-end: var(--line);
-}
-
-/* Pure CSS 4-corner camera viewfinder brackets */
-.featured-media::after {
-  content: "";
-  position: absolute;
-  inset: 10px;
-  z-index: 2;
-  pointer-events: none;
-  --vf-c: var(--ink);
-  opacity: 0.78;
-  background:
-    linear-gradient(var(--vf-c), var(--vf-c)) top left / 14px 1.5px no-repeat,
-    linear-gradient(var(--vf-c), var(--vf-c)) top left / 1.5px 14px no-repeat,
-    linear-gradient(var(--vf-c), var(--vf-c)) top right / 14px 1.5px no-repeat,
-    linear-gradient(var(--vf-c), var(--vf-c)) top right / 1.5px 14px no-repeat,
-    linear-gradient(var(--vf-c), var(--vf-c)) bottom left / 14px 1.5px no-repeat,
-    linear-gradient(var(--vf-c), var(--vf-c)) bottom left / 1.5px 14px no-repeat,
-    linear-gradient(var(--vf-c), var(--vf-c)) bottom right / 14px 1.5px no-repeat,
-    linear-gradient(var(--vf-c), var(--vf-c)) bottom right / 1.5px 14px no-repeat;
-  transition:
-    inset 0.22s var(--ease),
-    opacity 0.2s var(--ease);
-}
-
-.featured:hover .featured-media::after {
-  inset: 14px;
-  --vf-c: var(--accent);
-  opacity: 1;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--accent);
 }
 
 .featured-media img {
@@ -486,11 +473,11 @@ body > footer nav span {
 }
 
 .featured:hover .featured-media img {
-  transform: scale(1.025);
+  transform: scale(1.03);
 }
 
 .featured-body {
-  padding: 28px;
+  padding: 8px 4px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -498,26 +485,31 @@ body > footer nav span {
 }
 
 .featured:hover {
-  border-color: var(--ink);
-  transform: translateY(-2px);
+  border-color: var(--accent);
+  transform: rotate(0deg) translateY(-4px);
 }
 
 .featured time {
   font-family: var(--mono);
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--accent);
-  margin-block-end: 10px;
+  color: var(--faint);
+  letter-spacing: 0.06em;
+  margin-block-end: 8px;
+}
+
+.featured time::before {
+  content: "SPECIMEN NO. 001 · ";
 }
 
 .featured h3 {
   font-family: var(--serif);
   font-size: var(--text-featured);
-  font-weight: 740;
+  font-weight: 800;
   line-height: 1.24;
-  letter-spacing: -0.025em;
-  color: var(--ink);
+  letter-spacing: -0.02em;
+  color: var(--accent);
   margin-block-end: 10px;
 }
 
@@ -532,12 +524,8 @@ body > footer nav span {
   z-index: 1;
 }
 
-.featured:hover h3 a {
-  color: var(--accent);
-}
-
 .featured p {
-  font-size: var(--text-body);
+  font-size: 0.98rem;
   color: var(--muted);
   line-height: 1.65;
   text-wrap: pretty;
@@ -546,13 +534,13 @@ body > footer nav span {
 .featured footer {
   position: relative;
   z-index: 2;
-  margin-block-start: 18px;
+  margin-block-start: 16px;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 16px;
-  font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
-  color: var(--muted);
+  gap: 8px 14px;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--faint);
 }
 
 .featured footer a:hover {
@@ -562,62 +550,80 @@ body > footer nav span {
 }
 
 @media (max-width: 760px) {
+  .featured {
+    transform: none;
+    padding: 16px;
+  }
   .featured--with-cover {
     grid-template-columns: 1fr;
-  }
-  .featured-media {
-    border-inline-end: 0;
-    border-block-end: var(--line);
+    gap: 16px;
   }
   .featured-body {
-    padding: 20px;
+    padding: 4px 0;
   }
 }
 
-/* Article Index / Film-Frame Timeline */
+/* Article Index (Scattered Specimen Label Cards) */
 .featured + .timeline {
-  margin-block-start: 40px;
+  margin-block-start: 48px;
 }
 
 .timeline {
-  counter-reset: frame;
-  border-block-start: var(--line);
+  counter-reset: fig;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-block: 8px;
 }
 
 .timeline a {
-  counter-increment: frame;
+  counter-increment: fig;
   display: grid;
-  grid-template-columns: 64px 104px minmax(0, 1fr) auto;
-  gap: 18px;
-  padding-block: 22px;
-  padding-inline: 10px;
-  margin-inline: -10px;
-  border-block-end: var(--line);
+  grid-template-columns: 76px 96px minmax(0, 1fr) auto;
+  gap: 16px;
+  padding: 20px 22px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-inline-start: 4px solid var(--accent);
   align-items: baseline;
   overflow-wrap: anywhere;
+  max-inline-size: 46rem;
+  box-shadow: 0 8px 24px rgba(74, 25, 44, 0.05);
   transition:
-    background-color 0.16s var(--ease),
-    color 0.16s var(--ease),
+    transform 0.22s var(--ease),
     border-color 0.18s var(--ease);
 }
 
+.timeline a:nth-child(3n + 1) {
+  transform: rotate(0.9deg);
+  margin-inline-start: 2%;
+}
+
+.timeline a:nth-child(3n + 2) {
+  transform: rotate(-1.2deg);
+  margin-inline-start: 9%;
+}
+
+.timeline a:nth-child(3n) {
+  transform: rotate(0.6deg);
+  margin-inline-start: 5%;
+}
+
 .timeline a::before {
-  content: "F·" counter(frame, decimal-leading-zero);
+  content: "FIG. " counter(fig, decimal-leading-zero);
   font-family: var(--mono);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--faint);
   white-space: nowrap;
 }
 
 .timeline a::after {
   content: "→";
   font-size: var(--text-sm);
-  color: var(--faint);
-  transition:
-    transform 0.18s var(--ease),
-    color 0.16s var(--ease);
+  color: var(--accent);
+  transition: transform 0.18s var(--ease);
 }
 
 .timeline span {
@@ -626,7 +632,7 @@ body > footer nav span {
 
 .timeline time {
   font-family: var(--mono);
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -636,15 +642,14 @@ body > footer nav span {
   font-size: var(--text-index);
   font-weight: 700;
   line-height: 1.35;
-  letter-spacing: -0.015em;
-  color: var(--ink);
+  letter-spacing: -0.01em;
+  color: var(--accent);
   text-wrap: balance;
-  transition: color 0.16s var(--ease);
 }
 
 .timeline p {
   margin-block-start: 6px;
-  max-width: 56ch;
+  max-width: 52ch;
   overflow: hidden;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -654,24 +659,9 @@ body > footer nav span {
   line-height: 1.6;
 }
 
-/* Monochrome Invert Hover */
 .timeline a:hover {
-  background: var(--ink);
-}
-
-.timeline a:hover :is(h2, h3),
-.timeline a:hover::after {
-  color: var(--surface);
-}
-
-.timeline a:hover p,
-.timeline a:hover span {
-  color: var(--surface);
-  opacity: 0.78;
-}
-
-.timeline a:hover::before {
-  color: var(--accent);
+  transform: rotate(0deg) translateX(5px);
+  border-color: var(--accent);
 }
 
 .timeline a:hover::after {
@@ -679,9 +669,12 @@ body > footer nav span {
 }
 
 @media (max-width: 640px) {
-  .timeline a {
+  .timeline a,
+  .timeline a:nth-child(n) {
     display: block;
-    padding-block: 20px;
+    transform: none;
+    margin-inline-start: 0;
+    padding: 18px;
   }
   .timeline a::before {
     display: inline-block;
