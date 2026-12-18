@@ -6,11 +6,13 @@
 }
 
 .story header {
-  padding-block-end: 24px;
+  padding-block-end: 20px;
+  margin-block-end: 28px;
+  border-block-end: 1px solid var(--ink);
 }
 
 .story header h1 {
-  font: 700 var(--headline)/1.25 var(--sans);
+  font: 740 var(--headline)/1.22 var(--serif);
   letter-spacing: -0.03em;
   text-wrap: balance;
   overflow-wrap: break-word;
@@ -19,7 +21,8 @@
 
 .story header p {
   margin-block: 14px 10px;
-  font-size: var(--text-sm);
+  font-family: var(--mono);
+  font-size: 0.75rem;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -59,14 +62,34 @@
 }
 
 .story > figure {
+  position: relative;
   margin-block-end: 36px;
+}
+
+.story > figure::after {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  z-index: 2;
+  pointer-events: none;
+  --vf-c: var(--ink);
+  opacity: 0.75;
+  background:
+    linear-gradient(var(--vf-c), var(--vf-c)) top left / 16px 1.5px no-repeat,
+    linear-gradient(var(--vf-c), var(--vf-c)) top left / 1.5px 16px no-repeat,
+    linear-gradient(var(--vf-c), var(--vf-c)) top right / 16px 1.5px no-repeat,
+    linear-gradient(var(--vf-c), var(--vf-c)) top right / 1.5px 16px no-repeat,
+    linear-gradient(var(--vf-c), var(--vf-c)) bottom left / 16px 1.5px no-repeat,
+    linear-gradient(var(--vf-c), var(--vf-c)) bottom left / 1.5px 16px no-repeat,
+    linear-gradient(var(--vf-c), var(--vf-c)) bottom right / 16px 1.5px no-repeat,
+    linear-gradient(var(--vf-c), var(--vf-c)) bottom right / 1.5px 16px no-repeat;
 }
 
 .story :is(img, video) {
   height: auto;
   background: var(--surface-subtle);
   border: var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius);
 }
 
 .story :is(figure img, video) {
@@ -163,7 +186,7 @@
 .story footer :is(button, a) {
   color: var(--ink);
   background: var(--surface);
-  border-radius: 6px;
+  border-radius: var(--radius);
   border: var(--line);
   gap: 6px;
   padding: 6px 12px;
@@ -175,8 +198,8 @@
 }
 
 .story footer :is(a, button):is(:hover, :focus-visible, [data-copied="true"]) {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--ink);
+  border-color: var(--ink);
   color: var(--surface);
 }
 
@@ -268,11 +291,17 @@
 }
 
 #article-content :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--serif);
   scroll-margin-block-start: 2rem;
   line-height: 1.4;
   font-weight: 700;
   text-wrap: balance;
   color: var(--ink);
+}
+
+#article-content h2 {
+  padding-block-end: 8px;
+  border-block-end: var(--line);
 }
 
 #article-content :is(h1, h2) {
@@ -316,7 +345,7 @@
   padding: 2px 6px;
   background: var(--surface-subtle);
   border: var(--line);
-  border-radius: 4px;
+  border-radius: var(--radius);
   font-family: var(--mono);
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
@@ -339,7 +368,7 @@ pre code {
 .code-block {
   margin: 28px 0;
   border: var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius);
   overflow: hidden;
   background: var(--surface);
 }
@@ -367,7 +396,7 @@ pre code {
   color: var(--surface);
   font: 700 0.75rem/20px var(--mono);
   text-align: center;
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 
 .copy-code {
@@ -375,7 +404,7 @@ pre code {
   background: transparent;
   padding: 6px 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius);
   transition:
     color 0.18s var(--ease),
     background-color 0.18s var(--ease);
@@ -487,7 +516,7 @@ pre code {
   overflow-x: auto;
   margin-block: 28px;
   border: var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--surface);
 }
 
